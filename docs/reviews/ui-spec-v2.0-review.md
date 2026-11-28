@@ -2,7 +2,7 @@
 
 - 覆核對象：`docs/ui-spec.md` v2.0（commit d6a642d）
 - 覆核方式：Claude 與 Gemini 各自獨立覆核，Claude 再以程式碼與 W3C 原文逐條查證。Gemini 共兩輪：第一輪 gemini-3-flash-preview（原始回覆 `ui-spec-v2.0-gemini-flash-raw.md`），第二輪 gemini-3.1-pro-preview（原始回覆 `ui-spec-v2.0-gemini-pro-raw.md`；gemini-4-neon 未回傳正式內容）。
-- 狀態：**僅報告，規範尚未修改**。
+- 狀態：使用者已同意，依「採納」「部分採納」各項修訂為規範 v2.1。
 
 ## 一、結論
 
