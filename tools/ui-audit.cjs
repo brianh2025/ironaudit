@@ -1,6 +1,6 @@
 /* ironaudit 介面巡檢（依 docs/ui-spec.md）
    用法：node tools/ui-audit.cjs [輸出資料夾] [寬度,...]
-   例：  node tools/ui-audit.cjs /tmp/audit 390,360,1280
+   例：  node tools/ui-audit.cjs /tmp/audit 390,320,1280
    以 tools/mobile-fixture.json 載入最壞情況資料，走過所有分頁與主要視窗，量測規範中可自動檢查的條目，
    輸出 report.json（逐條問題）與每個畫面的截圖。需要 Playwright（雲端環境已預裝）。 */
 const {chromium} = require('playwright');
