@@ -785,7 +785,10 @@ const ITEM_KW = [['鋼筋', '鋼筋'], ['模板', '模板'], ['混凝土', '混�
 function inferItems(items, text) { return inferItems2(items, text).codes; }
 /* 工項提示：日誌有寫該類工作、但契約同類有多項而未載明規格時，提示要勾選哪個（顯示時即時計算，舊資料也適用） */
 /* 查驗／試驗回填表的「工項」欄：有勾選顯示名稱；沒勾選則顯示原因（哪類規格未載明），不留空白 */
-const itemCell = (p, r) => { if (r.items?.length) return shortList(itemNames(p, r.items)); const q = inferItems2(p.items, r.content || '').ambig;
+/* 工項／材料名稱縮短（清單顯示用，完整名稱放在滑鼠提示）：取第一段名稱＋第一個含數字的規格段，例：「混凝土，140kgf/cm2，預拌，含運費…」→「混凝土 140kgf/cm2」 */
+const shortItem = nm => { const segs = String(nm || '').replace(/[（(][^）)]*[）)]/g, '').split(/[，,、;；]/).map(x => x.trim()).filter(Boolean); if (!segs.length) return String(nm || '');
+  const spec = segs.slice(1).find(x => /\d/.test(x) && x.length <= 14), out = segs[0].length > 14 ? segs[0].slice(0, 14) + '…' : segs[0]; return spec ? `${out} ${spec}` : out; };
+const itemCell = (p, r) => { if (r.items?.length) { const nm = itemNames(p, r.items); return html`<span title=${nm.join('\n')}>${shortList(nm.map(shortItem))}</span>`; } const q = inferItems2(p.items, r.content || '').ambig;
   return html`<span className="tag warn" title=${itemHint(p.items, r.content || '') || '尚未勾選工項'}>${q.length ? q.map(a => a.k).join('、') + '規格未載明' : '工項未勾選'}</span>`; };
 const itemHint = (items, text) => inferItems2(items, text).ambig.map(a => `${a.k}未載明規格：${a.names.map(nm => nm.slice(0, 22)).join('／')}`).join('；');
 /* 回傳 codes＝對到的工項；ambig＝關鍵字有寫、但契約同類有兩項以上（如模板乙種／丙種）而無法判定者，供提示人工勾選 */
@@ -1370,7 +1373,7 @@ function RecordTab({p, update, listKey, title, fields, cols, filter, defaults, p
 /* 查驗紀錄分類：工項（一張單掛多個工項時，各工項下都列出）、月份（新到舊）、工項＋月份 */
 function groupRecs(p, rs, gb) {
   const mon = r => (r.date || '').slice(0, 7), monLabel = m => /^\d{4}-\d{2}$/.test(m) ? `${+m.slice(0, 4) - 1911} 年 ${+m.slice(5)} 月` : '未填日期';
-  const itemOf = r => (r.items || []).length ? r.items : [''], itemLabel = c => c ? (p.items.find(x => x.code === c)?.name || c) : '未對應工項';
+  const itemOf = r => (r.items || []).length ? r.items : [''], itemLabel = c => c ? shortItem(p.items.find(x => x.code === c)?.name || c) : '未對應工項';
   const m = new Map(), add = (k, label, r, ord) => { if (!m.has(k)) m.set(k, [k, label, [], ord]); m.get(k)[2].push(r); };
   const iord = c => { const i = p.items.findIndex(x => x.code === c); return i < 0 ? 1e9 : i; };
   for (const r of rs) {
@@ -2324,7 +2327,7 @@ function DocCodeCard({p, update}) {
 /* ================= 試驗報告回填 ================= */
 /* 試驗回填的材料：先看查驗內容與試驗項目，判斷不出時改看查驗勾選的契約工項（手動勾選「試驗會驗」的紀錄常沒有寫材料文字） */
 const testMat = (p, r) => { const nm = itemNames(p, r.items), n = matName([r.content, r.testName, ...nm].filter(Boolean).join(' '));
-  if (n !== '（未載明材料）') return n; return nm.length ? shortList(nm) : matDisplay(r) || n; };
+  if (n !== '（未載明材料）') return n; return nm.length ? shortList(nm.map(shortItem)) : shortItem(matDisplay(r)) || n; };
 function TestTab({p, update}) {
   const [all, setAll] = useState(false);
   const list = p.inspections.filter(r => r.testNeed && (all || !r.reportNo)).sort((a, b) => (a.sampleDate || a.date).localeCompare(b.sampleDate || b.date));
