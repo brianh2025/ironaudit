@@ -1,0 +1,13 @@
+{
+  "name": "ironaudit",
+  "owner": { "name": "brianh2025" },
+  "description": "ironaudit 專案的 Claude Code plugins",
+  "plugins": [
+    {
+      "name": "ironaudit-ui",
+      "source": "./plugins/ironaudit-ui",
+      "description": "ironaudit 介面規範執行套件：巡檢與修改前後對照、規範覆核（可請 Gemini 協作）、修改後自動提醒",
+      "version": "1.0.0"
+    }
+  ]
+}

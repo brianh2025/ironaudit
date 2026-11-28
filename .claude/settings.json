@@ -1,0 +1,11 @@
+{
+  "extraKnownMarketplaces": {
+    "ironaudit": {
+      "source": { "source": "github", "repo": "brianh2025/ironaudit", "ref": "company-edition" },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "ironaudit-ui@ironaudit": true
+  }
+}

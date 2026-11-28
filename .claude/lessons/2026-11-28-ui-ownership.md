@@ -7,4 +7,4 @@
 
 - 覆核、審查、檢查類的要求，交付物是「結果報告」：列出發現與建議修改，經使用者同意後才改。v1.0 規範覆核時直接改成 v1.1 並推送，被糾正後已還原（git revert），改以報告呈現。
 - 區分：「主動做」指主動去驗證、主動發現問題並提出建議；修改內容仍要先讓使用者審查同意（規範類文件尤其如此）。
-- 已將介面規範的執行流程做成專案 skill `.claude/skills/ui-spec/`（改介面流程 A、修訂規範流程 B），並附 tools/ui-compare.py（對照圖）、tools/gemini-review.py（Gemini 協作覆核，金鑰只放環境變數）。為何重要：規範散在文件裡時，步驟靠記憶執行，曾漏查程式碼、覆核後直接修改。
+- 已將介面規範的執行流程做成 plugin `plugins/ironaudit-ui/`（skill `ui-spec`、指令 /ui-audit、/ui-spec-review、修改後提醒 hook；repo 根目錄 marketplace.json，.claude/settings.json 自動啟用）（改介面流程 A、修訂規範流程 B），並附 tools/ui-compare.py（對照圖）、tools/gemini-review.py（Gemini 協作覆核，金鑰只放環境變數）。為何重要：規範散在文件裡時，步驟靠記憶執行，曾漏查程式碼、覆核後直接修改。
