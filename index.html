@@ -107,6 +107,7 @@ tr.g td{background:#f8fafc;font-weight:600;color:var(--pri)}
 @media(max-width:760px){.split{grid-template-columns:1fr}main{padding:6px}.list{max-height:40vh}.card{padding:8px;margin-bottom:6px}.kpis{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.kpi .v{font-size:19px}header h1 img{height:24px!important}}
 .split>*{min-width:0;max-width:100%}
 .xrow td{background:#f8fafc}.xrow div{padding:2px 0}
+details.nm summary{cursor:pointer;list-style:none}details.nm summary::-webkit-details-marker{display:none}details.nm summary::after{content:' ▾';color:var(--mute)}
 .grp{cursor:pointer;font-weight:600;color:var(--pri);padding:6px 8px;background:#eef1f4;border-radius:6px;margin-bottom:4px}
 @media(max-width:760px){td,th{overflow-wrap:break-word;padding:6px 5px}.tw table{font-size:12.5px}}
 input[type=file]{max-width:100%}
@@ -794,6 +795,8 @@ function inferItems(items, text) { return inferItems2(items, text).codes; }
 /* 工項／材料名稱縮短（清單顯示用，完整名稱放在滑鼠提示）：取第一段名稱＋第一個含數字的規格段，例：「混凝土，140kgf/cm2，預拌，含運費…」→「混凝土 140kgf/cm2」 */
 const shortItem = nm => { const segs = String(nm || '').replace(/[（(][^）)]*[）)]/g, '').split(/[，,、;；]/).map(x => x.trim()).filter(Boolean); if (!segs.length) return String(nm || '');
   const spec = segs.slice(1).find(x => /\d/.test(x) && x.length <= 14), out = segs[0].length > 14 ? segs[0].slice(0, 14) + '…' : segs[0]; return spec ? `${out} ${spec}` : out; };
+/* S5：清單用縮短名稱，名稱有縮短時可點開看全名（手機也能用） */
+const nameCell = nm => { const sh = shortItem(nm); return sh === nm ? nm : html`<details className="nm"><summary>${sh}</summary><span className="mute">${nm}</span></details>`; };
 const itemCell = (p, r) => { if (r.items?.length) { const nm = itemNames(p, r.items); return html`<span title=${nm.join('\n')}>${shortList(nm.map(shortItem))}</span>`; } const q = inferItems2(p.items, r.content || '').ambig;
   return html`<span className="tag warn" title=${itemHint(p.items, r.content || '') || '尚未勾選工項'}>${q.length ? q.map(a => a.k).join('、') + '規格未載明' : '工項未勾選'}</span>`; };
 const itemHint = (items, text) => inferItems2(items, text).ambig.map(a => `${a.k}未載明規格：${a.names.map(nm => nm.slice(0, 22)).join('／')}`).join('；');
@@ -2381,7 +2384,7 @@ function AuditTab({p, C, quick, update, printMissing}) {
       <div className="mute" style=${{marginTop: '6px'}}>判定方式：施工日誌某日有完成數量的「需查驗」工項，須在該日前後 ${p.settings.tolerance} 天內有勾選該工項的查驗紀錄（容許天數可於專案設定調整）。</div></div>
     <div className="card"><h2>工項查驗比對</h2>
       ${A.rows.length ? html`<div className="tw"><table><thead><tr><th>代碼</th><th>工項</th><th>本週施工日</th><th className="n">本週數量</th><th>查驗表單號</th><th>稽核結果</th><th>未查驗日</th><th className="noprint"></th></tr></thead><tbody>
-        ${A.rows.map(r => html`<tr key=${r.it.code}><td className="mute nw">${r.it.code}</td><td>${r.it.name}</td><td>${r.work.map(d => rocMD(d)).join('、')}</td><td className="n">${fmtQ(r.qty)} ${r.it.unit}</td>
+        ${A.rows.map(r => html`<tr key=${r.it.code}><td className="mute nw">${r.it.code}</td><td>${nameCell(r.it.name)}</td><td>${r.work.map(d => rocMD(d)).join('、')}</td><td className="n">${fmtQ(r.qty)} ${r.it.unit}</td>
           <td>${r.nos.join('、')}</td><td><${Tag} s=${r.status} /></td><td>${r.missDays.map(d => rocMD(d)).join('、')}</td>
           <td className="noprint">${r.status !== 'ok' && html`<button className="b s nw" onClick=${() => quick({items: [r.it.code], date: r.missDays[0], type: '施工查驗'})}>補填查驗</button>`}</td></tr>`)}
       </tbody></table></div>` : html`<div className="empty">本週施工日誌無需查驗工項的完成數量</div>`}</div>
