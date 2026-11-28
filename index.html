@@ -13,7 +13,7 @@ body{margin:0;font-family:"Inter","Microsoft JhengHei","PingFang TC","Noto Sans 
 header{background:#1B2632;color:#fff;padding:6px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 header h1{font-size:18px;margin:0;flex:1 1 auto;min-width:0}
 header select{flex:1 1 100%;max-width:none;min-width:0;order:3}
-.hbtn{display:flex;gap:6px;flex:0 0 auto;order:2}
+.hbtn{display:flex;gap:6px;flex:0 1 auto;flex-wrap:wrap;max-width:100%;order:2}
 header .hbtn button.b{white-space:nowrap;padding:4px 12px;font-size:13px;font-weight:500;border-radius:999px;background:rgba(255,255,255,.06);color:#e8edf2;border:1px solid rgba(255,255,255,.2);box-shadow:none}
 header .hbtn button.b:hover{background:rgba(255,255,255,.14)}
 header .hbtn button.b:first-child{color:#ffb27a;border-color:rgba(242,107,29,.7);background:rgba(242,107,29,.12)}
@@ -189,6 +189,26 @@ const Store = (() => {
     del: id => tx('readwrite', s => s.delete(id)),
   };
 })();
+/* 本機回收區：刪除的專案先移到這裡，保留 TRASH_DAYS 天可復原（獨立資料庫，不動到專案資料庫的版本） */
+const TRASH_DAYS = 30;
+const Trash = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => {
+    const q = indexedDB.open('smart-supervision-trash', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('trash', {keyPath: 'id'});
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }));
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('trash', mode); const r = fn(t.objectStore('trash')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  const T = {
+    put: doc => tx('readwrite', s => s.put({id: doc.id, name: doc.info?.name || '', deletedAt: new Date().toISOString(), doc})),
+    get: id => tx('readonly', s => s.get(id)),
+    del: id => tx('readwrite', s => s.delete(id)),
+    /* 列出時順便清掉超過保留天數的 */
+    list: async () => { const l = await tx('readonly', s => s.getAll()), lim = Date.now() - TRASH_DAYS * 864e5, old = l.filter(x => Date.parse(x.deletedAt) < lim);
+      for (const x of old) await T.del(x.id); return l.filter(x => !old.includes(x)).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)); },
+  };
+  return T;
+})();
 
 /* ================= 雲端備份同步（公司通用版）：Supabase＋公司存取碼（不需帳號登入），每專案一列（整份 JSON），以版本號防覆蓋 =================
    本機仍是主要工作區（IndexedDB）；輸入一次存取碼後，已「上傳」連結的專案在儲存後自動備份。資料表不開放匿名讀寫，所有存取都經過驗證存取碼的資料庫函式。
@@ -206,7 +226,13 @@ const Cloud = (() => {
     settings: () => rpc('ironaudit_settings_get', {}),
     saveSettings: v => rpc('ironaudit_settings_set', {p_val: v}),
     pull: id => rpc('ironaudit_pull', {p_id: id}),
-    remove: id => rpc('ironaudit_delete', {p_id: id}), // 雲端先封存一份再刪除
+    remove: (id, actor) => rpc('ironaudit_delete', {p_id: id, p_actor: actor}), // 雲端先封存一份再刪除（同一交易）
+    archive: (p, reason, actor) => rpc('ironaudit_archive_doc', {p_id: p.id, p_name: p.info?.name || '', p_doc: p, p_reason: reason, p_actor: actor}),
+    /* 管理員（封存管理）：另一組管理員碼，只存在本分頁（sessionStorage） */
+    acode: (() => { try { return sessionStorage.getItem('ss.acode') || ''; } catch { return ''; } })(),
+    setAcode: c => { C.acode = c; try { c ? sessionStorage.setItem('ss.acode', c) : sessionStorage.removeItem('ss.acode'); } catch {} },
+    admin: async (fn, args = {}) => { const {data, error} = await sb.rpc('ironaudit_admin_' + fn, {p_admin: C.acode, ...args});
+      if (error) { if (/bad admin code/.test(error.message)) { C.setAcode(''); throw new Error('管理員碼不正確'); } throw new Error(/archive not found/.test(error.message) ? '找不到這份封存檔（可能已被刪除）' : error.message); } return data; },
     /* 回傳 'ok' 或 'conflict'；force＝先把版本號對齊雲端現況再覆蓋 */
     push: async (p, force) => {
       if (blocked.has(p.id) && !force) return 'conflict';
@@ -2560,19 +2586,81 @@ function DriveImport({existing, onCreate, onReplace, onClose, auto}) {
   <//>`;
 }
 
-function DelModal({p, inCloud, onDel, onClose}) {
-  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
-  const go = async c => { setBusy(true); setErr(''); try { await onDel(c); } catch (e) { setErr(e.message); setBusy(false); } };
+const Actor = {get: () => { try { return localStorage.getItem('ss.actor') || ''; } catch { return ''; } }, set: v => { try { localStorage.setItem('ss.actor', v); } catch {} }};
+const fmtTime = t => t ? new Date(t).toLocaleString('zh-TW', {hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'}) : '';
+/* 刪除專案：本機一律先移到回收區（TRASH_DAYS 天內可復原）；雲端有備份可選擇一起刪（雲端先封存）；雲端沒有備份時，已連線就先封存一份到雲端，並要求輸入專案名稱確認 */
+function DelModal({p, inCloud, online, onDel, onBackup, onClose}) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [mode, setMode] = useState('local'), [nm, setNm] = useState(''), [actor, setActor] = useState(Actor.get());
+  const both = mode === 'both', risky = both || !inCloud, cloudOp = both || (!inCloud && online);
+  const ok = (!risky || nm.trim() === p.info.name.trim()) && (!cloudOp || actor.trim());
+  const go = async () => { setBusy(true); setErr(''); try { if (cloudOp) Actor.set(actor.trim()); await onDel(both, actor.trim()); } catch (e) { setErr(e.message); } setBusy(false); };
+  const opt = (v, t, d) => html`<label style=${{display: 'flex', alignItems: 'flex-start', gap: '6px', margin: '6px 0', cursor: 'pointer'}}><input type="radio" checked=${mode === v} onChange=${() => setMode(v)} style=${{marginTop: '3px'}} /><span><b>${t}</b><br /><span className="mute">${d}</span></span></label>`;
   return html`<${Modal} title=${`刪除專案「${p.info.name}」`} onClose=${onClose}>
-    <div className="mute" style=${{marginBottom: '10px'}}>本機的匯入資料與填報紀錄都會刪除，無法復原。${inCloud ? '這個專案在公司雲端也有備份，請選擇要不要一起刪除；雲端刪除前會先另存一份封存檔，需要時可請管理員還原。' : '雲端沒有這個專案的備份，建議先到「設定」下載 JSON 備份。'}</div>
-    <div className="row">
-      <button className="b d" disabled=${busy} onClick=${() => go(false)}>${inCloud ? '只刪除本機（保留雲端備份）' : '刪除本機專案'}</button>
-      ${inCloud && html`<button className="b d" disabled=${busy} onClick=${() => go(true)}>本機及雲端都刪除（雲端先封存）</button>`}
+    ${inCloud ? html`<div className="mute" style=${{marginBottom: '6px'}}>這個專案在公司雲端有備份，請選擇刪除範圍：</div>
+      ${opt('local', '只刪除本機（保留雲端備份）', `本機專案移到「最近刪除」，${TRASH_DAYS} 天內可復原；之後也能從雲端同步重新下載。`)}
+      ${opt('both', '本機及雲端都刪除', `刪除雲端前會先另存一份封存檔（本機若有尚未上傳的修改，也會一併封存），需要時請管理員從封存管理還原；本機專案同樣保留在「最近刪除」${TRASH_DAYS} 天。`)}`
+    : html`<div className="msg warn" style=${{marginBottom: '8px'}}>這個專案在公司雲端<b>沒有備份</b>。${online ? '刪除前會自動另存一份封存檔到公司雲端，需要時可請管理員還原。' : '目前未連線公司雲端，刪除後只能從本機「最近刪除」復原（' + TRASH_DAYS + ' 天內）。建議先下載 JSON 備份。'}</div>
+      <div className="row" style=${{marginBottom: '6px'}}><button className="b" onClick=${onBackup}>先下載 JSON 備份</button><span className="mute">本機專案會移到「最近刪除」，${TRASH_DAYS} 天內可復原。</span></div>`}
+    ${risky && html`<label className="f" style=${{marginTop: '8px'}}>請輸入專案名稱「${p.info.name}」確認刪除<input value=${nm} onChange=${e => setNm(e.target.value)} placeholder=${p.info.name} /></label>`}
+    ${cloudOp && html`<label className="f" style=${{marginTop: '6px'}}>操作人姓名（寫入雲端作業紀錄）<input value=${actor} onChange=${e => setActor(e.target.value)} /></label>`}
+    <div className="row" style=${{marginTop: '10px'}}>
+      <button className="b d" disabled=${busy || !ok} onClick=${go}>${busy ? '處理中…' : both ? '封存並刪除本機及雲端' : !inCloud && online ? '封存到雲端並刪除本機' : '刪除本機專案'}</button>
       <button className="b" disabled=${busy} onClick=${onClose}>取消</button></div>
     ${err && html`<div className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}</${Modal}>`;
 }
+/* 本機最近刪除（回收區） */
+function TrashModal({list, onRestore, onPurge, onClose}) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const run = async fn => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e.message); } setBusy(false); };
+  return html`<${Modal} title="最近刪除（本機）" onClose=${onClose}>
+    <div className="mute" style=${{marginBottom: '6px'}}>在這台電腦刪除的專案保留 ${TRASH_DAYS} 天，期間可復原；超過 ${TRASH_DAYS} 天自動清除。雲端封存檔請由管理員在「雲端同步／封存管理」處理。</div>
+    ${list.length ? html`<div className="tw"><table><thead><tr><th>專案</th><th>刪除時間</th><th>自動清除</th><th></th></tr></thead><tbody>${list.map(x => html`<tr key=${x.id}>
+      <td>${x.name}</td><td className="nw">${fmtTime(x.deletedAt)}</td><td className="nw">${fmtTime(Date.parse(x.deletedAt) + TRASH_DAYS * 864e5).slice(0, 10)}</td>
+      <td className="nw"><button className="b p" disabled=${busy} onClick=${() => run(() => onRestore(x))}>復原</button> <button className="b d" disabled=${busy} onClick=${() => { if (confirm(`永久刪除「${x.name}」？刪除後本機無法再復原。`)) run(() => onPurge(x)); }}>永久刪除</button></td></tr>`)}</tbody></table></div>`
+    : html`<div className="empty">沒有最近刪除的專案</div>`}
+    ${err && html`<div className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}</${Modal}>`;
+}
+/* 管理員：雲端封存管理（檢視、下載、還原、刪除）與作業紀錄；建立／還原／刪除封存都由資料庫函式寫入 ironaudit_log */
+function AdminModal({onClose, onRestored}) {
+  const [ac, setAc] = useState(Cloud.acode), [inp, setInp] = useState(''), [actor, setActor] = useState(Actor.get()), [tab, setTab] = useState('arch');
+  const [list, setList] = useState(null), [log, setLog] = useState(null), [view, setView] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState(''), [msg, setMsg] = useState('');
+  const run = async fn => { setBusy(true); setErr(''); setMsg(''); try { await fn(); } catch (e) { setErr(e.message); if (!Cloud.acode) setAc(''); } setBusy(false); };
+  const load = async () => { const [a, l] = await Promise.all([Cloud.admin('list'), Cloud.admin('log')]); setList(a); setLog(l); };
+  useEffect(() => { if (ac) run(load); }, [ac]);
+  const login = () => run(async () => { Cloud.setAcode(inp.trim()); await load(); setAc(inp.trim()); setInp(''); });
+  const needActor = () => { if (!actor.trim()) throw new Error('請先填寫操作人姓名（寫入作業紀錄）'); Actor.set(actor.trim()); return actor.trim(); };
+  const doc = id => Cloud.admin('get', {p_archive_id: id});
+  const restore = x => run(async () => { const a = needActor(); if (!confirm(`將封存檔「${x.name}」（${fmtTime(x.archived_at)}）還原到公司雲端？\n雲端若已有同編號專案，會另外還原成一個新專案，不會覆蓋。`)) return;
+    const r = await Cloud.admin('restore', {p_archive_id: x.archive_id, p_actor: a}); await load(); await onRestored(); setMsg(`已還原為雲端專案「${r.name}」，可在「雲端同步」下載到本機。`); });
+  const purge = x => run(async () => { const a = needActor(); if (prompt(`永久刪除封存檔「${x.name}」（${fmtTime(x.archived_at)}）後無法再還原。\n請輸入「刪除」確認：`) !== '刪除') return;
+    await Cloud.admin('purge', {p_archive_id: x.archive_id, p_actor: a}); if (view?.x.archive_id === x.archive_id) setView(null); await load(); setMsg(`已刪除封存檔「${x.name}」。`); });
+  const download = x => run(async () => { const d = await doc(x.archive_id); downloadBlob(new Blob([JSON.stringify(d, null, 1)], {type: 'application/json'}), `${x.name || '專案'}_封存_${(x.archived_at || '').slice(0, 10).replace(/-/g, '')}.json`); });
+  const show = x => run(async () => setView({x, d: await doc(x.archive_id)}));
+  const I = view?.d?.info || {};
+  return html`<${Modal} title="雲端封存管理（管理員）" onClose=${onClose}>
+    ${!ac ? html`<div className="mute">刪除雲端備份時，系統會先把整份專案另存為封存檔。輸入管理員碼後可檢視、下載、還原或刪除封存檔，並查看作業紀錄。管理員碼只記在這個分頁，關閉後需重新輸入。</div>
+      <div className="row" style=${{marginTop: '8px'}}><input type="password" placeholder="管理員碼" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) login(); }} />
+        <button className="b p" disabled=${busy || !inp.trim()} onClick=${login}>${busy ? '驗證中…' : '確定'}</button></div>`
+    : html`<div className="row" style=${{justifyContent: 'space-between'}}>
+        <span className="row"><button className=${'b' + (tab === 'arch' ? ' p' : '')} onClick=${() => setTab('arch')}>封存檔（${list ? list.length : '…'}）</button><button className=${'b' + (tab === 'log' ? ' p' : '')} onClick=${() => setTab('log')}>作業紀錄</button></span>
+        <span className="row"><label className="row" style=${{gap: '4px'}}>操作人<input style=${{width: '9em'}} value=${actor} onChange=${e => setActor(e.target.value)} /></label>
+          <button className="b" disabled=${busy} onClick=${() => run(load)}>重新整理</button><button className="b" onClick=${() => { Cloud.setAcode(''); setAc(''); setList(null); setLog(null); setView(null); }}>登出管理員</button></span></div>
+      ${tab === 'arch' ? (list && list.length ? html`<div className="tw" style=${{marginTop: '8px'}}><table><thead><tr><th>專案</th><th>封存時間</th><th>原因</th><th>操作人</th><th>內容</th><th></th></tr></thead><tbody>${list.map(x => html`<tr key=${x.archive_id}>
+          <td>${x.name}<div className="mute">${x.project_id}${x.version ? '・v' + x.version : ''}</div></td><td className="nw">${fmtTime(x.archived_at)}</td><td>${x.reason}</td><td>${x.actor || '—'}</td>
+          <td className="nw">${x.items} 工項・${x.logs} 日誌・${x.inspections} 查驗<div className="mute">${fmtSize(x.size)}</div></td>
+          <td className="nw"><button className="b" disabled=${busy} onClick=${() => show(x)}>檢視</button> <button className="b" disabled=${busy} onClick=${() => download(x)}>下載 JSON</button> <button className="b p" disabled=${busy} onClick=${() => restore(x)}>還原</button> <button className="b d" disabled=${busy} onClick=${() => purge(x)}>刪除</button></td></tr>`)}</tbody></table></div>`
+        : html`<div className="empty">${list ? '目前沒有封存檔' : '載入中…'}</div>`)
+      : (log && log.length ? html`<div className="tw" style=${{marginTop: '8px'}}><table><thead><tr><th>時間</th><th>動作</th><th>專案</th><th>操作人</th><th>說明</th></tr></thead><tbody>${log.map(l => html`<tr key=${l.log_id}>
+          <td className="nw">${fmtTime(l.at)}</td><td className="nw">${l.action}</td><td>${l.name}<div className="mute">${l.project_id}</div></td><td>${l.actor || '—'}</td><td>${l.detail}</td></tr>`)}</tbody></table></div>`
+        : html`<div className="empty">${log ? '尚無作業紀錄' : '載入中…'}</div>`)}
+      ${view && tab === 'arch' && html`<div className="card" style=${{marginTop: '10px'}}><div className="row" style=${{justifyContent: 'space-between'}}><h2>封存內容：${view.x.name}</h2><button className="b" onClick=${() => setView(null)}>收合</button></div>
+        <div className="grid">${[['契約編號', I.contractNo], ['主辦機關', I.owner], ['承攬廠商', I.contractor], ['施工地點', I.location], ['開工日期', I.startDate], ['契約工期', I.duration ? I.duration + ' 天' : ''], ['契約金額', I.amount ? (+I.amount).toLocaleString() + ' 元' : ''], ['最後修改', fmtTime(view.d?.updated)]].map(([k, v]) => html`<div key=${k}><span className="mute">${k}</span><br />${v || '—'}</div>`)}</div>
+        <div className="mute" style=${{marginTop: '6px'}}>契約項目 ${(view.d?.items || []).length} 項・施工日誌 ${Object.keys(view.d?.logs || {}).length} 天・施工／材料查驗 ${(view.d?.inspections || []).length} 筆・督導 ${(view.d?.supervisions || []).length} 筆・表單 ${(view.d?.forms || []).length} 張</div></div>`}`}
+    ${msg && html`<div className="msg ok" style=${{marginTop: '8px'}}>${msg}</div>`}
+    ${err && html`<div className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}</${Modal}>`;
+}
 const SYNC_LABEL = {ok: '已同步', saving: '上傳中…', behind: '雲端有較新版本', conflict: '版本衝突（已停止自動上傳）', error: '上傳失敗'};
-function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onPush, onCode}) {
+function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onPush, onCode, onAdmin}) {
   const [inp, setInp] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const run = async fn => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e.message); } setBusy(false); };
   const rows = [...new Map([...projects.map(x => [x.id, 1]), ...remote.map(r => [r.id, 1])]).keys()].map(id => ({id, local: projects.find(x => x.id === id), remote: remote.find(r => r.id === id)}));
@@ -2582,7 +2670,7 @@ function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onP
       <div className="row" style=${{marginTop: '8px'}}><input placeholder="公司存取碼" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) run(() => onCode(inp)); }} />
         <button className="b p" disabled=${busy || !inp.trim()} onClick=${() => run(() => onCode(inp))}>${busy ? '驗證中…' : '確定'}</button></div>`
     : html`<div className="row" style=${{justifyContent: 'space-between'}}><span className="mute">已連線到公司雲端</span>
-        <span className="row"><button className="b" disabled=${busy} onClick=${() => run(onRefresh)}>重新整理</button><button className="b" onClick=${() => { Cloud.setCode(''); onCode(''); }}>清除存取碼</button></span></div>
+        <span className="row"><button className="b" disabled=${busy} onClick=${() => run(onRefresh)}>重新整理</button><button className="b" onClick=${() => { Cloud.setCode(''); onCode(''); }}>清除存取碼</button><button className="b" onClick=${onAdmin}>封存管理（管理員）</button></span></div>
       <div className="mute" style=${{margin: '6px 0'}}>「上傳」後該專案就與雲端連結，之後儲存會自動備份；若雲端版本被別台電腦更新，會停止自動上傳並提示，由你選擇下載雲端版或以本機覆蓋。專案內的掃描檔也會一起備份（單一專案上限 ${CLOUD_MAX / 1048576} MB）。</div>
       ${rows.length ? html`<div className="tw"><table><thead><tr><th>專案</th><th>雲端版本</th><th>狀態</th><th></th></tr></thead><tbody>${rows.map(({id, local, remote: r}) => {
         const linked = Cloud.v(id) != null, s = st[id], dis = busy || s === 'saving';
@@ -2620,11 +2708,28 @@ function App() {
   useEffect(() => { if (cur) localStorage.setItem('ss.cur', cur); }, [cur]);
   const C = useMemo(() => p ? calc(p) : null, [p]);
   const create = async () => { const name = prompt('專案（工程）名稱：'); if (!name) return; const n = newProject(name); await Store.put(n); setProjects(ps => [...ps, n]); setCur(n.id); setTab('import'); };
-  const [delAsk, setDelAsk] = useState(false);
+  const [delAsk, setDelAsk] = useState(false), [adminOpen, setAdminOpen] = useState(false), [trash, setTrash] = useState([]), [trashOpen, setTrashOpen] = useState(false);
+  const loadTrash = () => Trash.list().then(setTrash).catch(console.error);
+  useEffect(() => { loadTrash(); }, []);
   const del = () => { refresh().catch(() => {}); setDelAsk(true); };
-  const doDel = async cloudToo => {
-    if (cloudToo) { const r = await Cloud.remove(p.id); if (!r.ok) throw new Error('雲端找不到這個專案的備份'); Cloud.setV(p.id, undefined); Cloud.blocked.delete(p.id); }
-    await Store.del(p.id); const rest = projects.filter(x => x.id !== p.id); setProjects(rest); setCur(rest[0]?.id || null); setTab('home'); setDelAsk(false); if (cloudToo) refresh().catch(() => {}); };
+  const backup = () => downloadBlob(new Blob([JSON.stringify(p, null, 1)], {type: 'application/json'}), `${p.info.name || '專案'}_備份_${todayISO().replace(/-/g, '')}.json`);
+  const doDel = async (cloudToo, actor) => {
+    clearTimeout(saveT.current[p.id]); await chain.current[p.id]?.catch(() => {});
+    const r = remote.find(x => x.id === p.id);
+    if (cloudToo) {
+      const synced = Cloud.v(p.id) === r?.version && !Cloud.blocked.has(p.id) && syncSt[p.id] !== 'error';
+      if (!synced) await Cloud.archive(p, '刪除本機及雲端前備份（本機版本）', actor); // 本機有未上傳的修改，另存本機版
+      const x = await Cloud.remove(p.id, actor); if (!x.ok) throw new Error('雲端找不到這個專案的備份，請重新整理後再試');
+      Cloud.setV(p.id, undefined); Cloud.blocked.delete(p.id);
+    } else if (!r && Cloud.code) {
+      if (JSON.stringify(p).length > CLOUD_MAX) { if (!confirm(`專案超過 ${CLOUD_MAX / 1048576} MB，無法封存到雲端，只會保留在本機「最近刪除」${TRASH_DAYS} 天。仍要刪除嗎？`)) return; }
+      else await Cloud.archive(p, '刪除本機專案前封存（雲端無備份）', actor);
+    }
+    await Trash.put(p); await Store.del(p.id); const rest = projects.filter(x => x.id !== p.id); setProjects(rest); setCur(rest[0]?.id || null); setTab('home'); setDelAsk(false);
+    loadTrash(); if (cloudToo) refresh().catch(() => {}); };
+  const trashRestore = async x => { const n = x.doc; if (projects.some(y => y.id === n.id) && !confirm(`本機已有同編號專案「${projects.find(y => y.id === n.id).info.name}」，要以刪除前的版本覆蓋嗎？`)) return;
+    migrateProject(n); await Store.put(n); await Trash.del(x.id); setProjects(ps => ps.some(y => y.id === n.id) ? ps.map(y => y.id === n.id ? n : y) : [...ps, n]); setCur(n.id); setTab('home'); await loadTrash(); };
+  const trashPurge = async x => { await Trash.del(x.id); await loadTrash(); };
   const restore = async doc => { if (!doc?.info || !doc.items) return alert('不是有效的專案備份檔'); const exist = projects.some(x => x.id === doc.id);
     if (exist && !confirm('已有相同專案，要以備份內容覆蓋嗎？')) return; const n = {...newProject(), ...doc, settings: {...newProject().settings, ...doc.settings}}; migrateProject(n); await Store.put(n);
     setProjects(ps => exist ? ps.map(x => x.id === n.id ? n : x) : [...ps, n]); setCur(n.id); alert('已還原：' + n.info.name); };
@@ -2637,10 +2742,13 @@ function App() {
     <header><h1 style=${{display: "flex", alignItems: "center", gap: "10px"}}><img src=${LOGO_DARK} alt="Ironaudit" style=${{height: "30px"}} /><span className="ver" style=${{fontSize: "13px", fontWeight: "normal", opacity: .75}}>智慧監造報表　v115.09.21-3</span></h1>
       <div className="hbtn"><button className="b" onClick=${create}>＋ 新增</button>
       <button className="b" onClick=${() => setDrv(true)}>☁ 雲端導入</button>
-      <button className="b" onClick=${() => { setCloudOpen(true); refresh().catch(console.error); }} title=${cc ? '已連線公司雲端' : '輸入公司存取碼'}>⇅ 雲端同步${p && cc && syncSt[p.id] ? '（' + SYNC_LABEL[syncSt[p.id]].replace(/（.*/, '') + '）' : ''}</button></div>
+      <button className="b" onClick=${() => { setCloudOpen(true); refresh().catch(console.error); }} title=${cc ? '已連線公司雲端' : '輸入公司存取碼'}>⇅ 雲端同步${p && cc && syncSt[p.id] ? '（' + SYNC_LABEL[syncSt[p.id]].replace(/（.*/, '') + '）' : ''}</button>
+      ${trash.length > 0 && html`<button className="b" onClick=${() => { loadTrash(); setTrashOpen(true); }} title="本機刪除的專案，${TRASH_DAYS} 天內可復原">🗑 最近刪除（${trash.length}）</button>`}</div>
       <select value=${cur || ''} onChange=${e => setCur(e.target.value)}>${!projects.length && html`<option value="">（尚無專案）</option>`}${[...projects].sort((a, b) => seqCmp(a.info.name, b.info.name)).map(x => html`<option key=${x.id} value=${x.id}>${x.info.name}</option>`)}</select></header>
-    ${delAsk && p && html`<${DelModal} p=${p} inCloud=${!!cc && remote.some(r => r.id === p.id)} onDel=${doDel} onClose=${() => setDelAsk(false)} />`}
-    ${cloudOpen && html`<${CloudModal} code=${cc} projects=${projects} remote=${remote} st=${syncSt} onClose=${() => setCloudOpen(false)} onRefresh=${refresh} onPull=${pullCloud} onPush=${pushCloud} onCode=${setCode} />`}
+    ${delAsk && p && html`<${DelModal} p=${p} inCloud=${!!cc && remote.some(r => r.id === p.id)} online=${!!cc} onDel=${doDel} onBackup=${backup} onClose=${() => setDelAsk(false)} />`}
+    ${trashOpen && html`<${TrashModal} list=${trash} onRestore=${trashRestore} onPurge=${trashPurge} onClose=${() => setTrashOpen(false)} />`}
+    ${adminOpen && html`<${AdminModal} onRestored=${refresh} onClose=${() => setAdminOpen(false)} />`}
+    ${cloudOpen && html`<${CloudModal} code=${cc} projects=${projects} remote=${remote} st=${syncSt} onClose=${() => setCloudOpen(false)} onRefresh=${refresh} onPull=${pullCloud} onPush=${pushCloud} onCode=${setCode} onAdmin=${() => { setCloudOpen(false); setAdminOpen(true); }} />`}
     ${drv && html`<${DriveImport} auto=${(() => { const a = sessionStorage.getItem('ss.gimport') === '1'; sessionStorage.removeItem('ss.gimport'); return a; })()} existing=${projects} onCreate=${addProject} onReplace=${replaceProject} onClose=${() => setDrv(false)} />`}
     ${p ? html`<nav>${GROUPS.map(([g, ks]) => html`<button key=${g} className=${ks.includes(tab) ? 'on' : ''} onClick=${() => setTab(ks[0])}>${g}</button>`)}</nav>
       ${(GROUPS.find(([, ks]) => ks.includes(tab))?.[1] || []).length > 1 && html`<div className="subnav">${GROUPS.find(([, ks]) => ks.includes(tab))[1].map(k => html`<button key=${k} className=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${TABS.find(t => t[0] === k)[1]}</button>`)}</div>`}
