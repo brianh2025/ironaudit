@@ -2670,7 +2670,7 @@ function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onP
       <div className="row" style=${{marginTop: '8px'}}><input placeholder="公司存取碼" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) run(() => onCode(inp)); }} />
         <button className="b p" disabled=${busy || !inp.trim()} onClick=${() => run(() => onCode(inp))}>${busy ? '驗證中…' : '確定'}</button></div>`
     : html`<div className="row" style=${{justifyContent: 'space-between'}}><span className="mute">已連線到公司雲端</span>
-        <span className="row"><button className="b" disabled=${busy} onClick=${() => run(onRefresh)}>重新整理</button><button className="b" onClick=${() => { Cloud.setCode(''); onCode(''); }}>清除存取碼</button><button className="b" onClick=${onAdmin}>封存管理（管理員）</button></span></div>
+        <span className="row"><button className="b" disabled=${busy} onClick=${() => run(onRefresh)}>重新整理</button><button className="b" onClick=${() => { Cloud.setCode(''); onCode(''); }}>清除存取碼</button></span></div>
       <div className="mute" style=${{margin: '6px 0'}}>「上傳」後該專案就與雲端連結，之後儲存會自動備份；若雲端版本被別台電腦更新，會停止自動上傳並提示，由你選擇下載雲端版或以本機覆蓋。專案內的掃描檔也會一起備份（單一專案上限 ${CLOUD_MAX / 1048576} MB）。</div>
       ${rows.length ? html`<div className="tw"><table><thead><tr><th>專案</th><th>雲端版本</th><th>狀態</th><th></th></tr></thead><tbody>${rows.map(({id, local, remote: r}) => {
         const linked = Cloud.v(id) != null, s = st[id], dis = busy || s === 'saving';
@@ -2680,6 +2680,7 @@ function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onP
             ${r && !local && html`<button className="b p" disabled=${dis} onClick=${() => run(() => onPull(id, false))}>下載到本機</button>`}
             ${r && local && html`<button className="b" disabled=${dis} onClick=${() => run(() => onPull(id, true))}>下載雲端版</button> <button className="b" disabled=${dis} onClick=${() => run(() => onPush(local, true))}>以本機覆蓋雲端</button>`}</td></tr>`; })}</tbody></table></div>`
         : html`<div className="empty">尚無專案</div>`}`}
+    ${Cloud.ok && html`<div className="row" style=${{justifyContent: 'flex-end', marginTop: '10px'}}><button className="b" onClick=${onAdmin}>封存管理（管理員）</button></div>`}
     ${err && html`<div className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}</${Modal}>`;
 }
 
