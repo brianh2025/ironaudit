@@ -2400,7 +2400,7 @@ function SettingsTab({p, update, onDelete, onRestore}) {
       <label className="b" style=${{cursor: 'pointer'}}>還原／匯入備份…<input type="file" accept=".json" style=${{display: 'none'}} onChange=${async e => { const f = e.target.files[0]; e.target.value = ''; if (f) onRestore(JSON.parse(await f.text())); }} /></label></div>
       <div className="mute" style=${{marginTop: '8px'}}>資料存在本瀏覽器。換電腦或與同事共用時，請下載 JSON 備份放到共用雲端硬碟，對方以「還原／匯入備份」讀入。廠商填回的整合連動版，可在「資料匯入 ①」直接匯回。</div></div>
     <div className="card"><h2>工程資料</h2><div className="grid">
-      ${I('name', '工程名稱')}${I('contractNo', '契約編號')}${I('owner', '主辦機關')}${I('supervisor', '監造單位')}${I('contractor', '承攬廠商')}${I('location', '施工地點')}
+      ${I('name', '工程名稱')}<label className="f">專案簡稱（名稱過長時用於選單；留空＝自動）<input value=${p.info.short || ''} placeholder=${autoShort(p.info.name)} onChange=${e => { const v = e.target.value; update(d => { d.info.short = v; }); }} /></label>${I('contractNo', '契約編號')}${I('owner', '主辦機關')}${I('supervisor', '監造單位')}${I('contractor', '承攬廠商')}${I('location', '施工地點')}
       ${I('startDate', '開工日期', 'date')}${I('duration', '契約工期（日曆天）', 'number')}${I('extendDays', '展延天數', 'number')}${I('amount', '契約金額（元）', 'number')}</div></div>
     <div className="card"><h2>稽核與編號設定</h2><div className="grid">
       ${S('tolerance', '查驗比對容許天數（±天）')}${S('testDue', '試驗報告回填期限（天）')}
@@ -2444,6 +2444,17 @@ const GROUPS = [['總覽', ['home']], ['資料', ['import', 'items', 'log']], ['
 const TABS = [['home', '總覽'], ['import', '資料匯入'], ['items', '契約項目'], ['log', '施工日誌'], ['insp', '查驗填報'], ['tests', '試驗回填'], ['print', '抽查表單'], ['stat', '查驗統計'], ['gtech', '技師督導'], ['gcheck', '查核／團體督導'], ['gsec', '職安衛'], ['genv', '環保'], ['gflood', '防汛'], ['gtraf', '交維'], ['audit', '每週稽核'], ['set', '專案設定／匯出']];
 /* ================= Google 雲端硬碟一鍵導入 =================
    父資料夾下每個子資料夾＝一個專案；讀取其中（或下一層子資料夾）的 Excel，解析工程資料、契約項目、預定進度、施工日誌。 */
+/* 專案簡稱：名稱過長（>20 字）時取「代號＋鄉鎮市區＋地號（無地號取地名）」，例：嵩-F-06-02-05 二崙鄉 869地號；可在「設定」手動改 */
+const autoShort = name => {
+  const n = String(name || '').trim(); if (n.length <= 20) return n;
+  const parts = n.split(/[-－]/), code = []; while (parts.length > 1 && /^[A-Za-z0-9]{1,4}$|^[一-鿿]{1}$/.test(parts[0].trim())) code.push(parts.shift().trim());
+  const rest = parts.join('-'), area = (rest.match(/[一-鿿]{1,3}?[鄉鎮市區](?![公所])/) || [''])[0];
+  const lot = (rest.match(/\d+(?:[-之]\d+)?地號/) || [''])[0];
+  let place = lot; if (!place) { const t = rest.slice(rest.indexOf(area) + area.length).replace(/[（(][^）)]*[）)]/g, ''); place = (t.match(/^[一-鿿\dA-Za-z]+?(?=左岸|右岸|兩岸|護岸|改善|復建|整建|新建|修復|應急|災後|搶修|工程|等|$)/) || [t])[0].slice(0, 10); }
+  const out = [code.join('-'), area, place].filter(Boolean).join(' ');
+  return out.length >= 4 ? out : n.slice(0, 20) + '…';
+};
+const pname = p => (p.info.short || '').trim() || autoShort(p.info.name);
 const seqCmp = (a, b) => String(a).localeCompare(String(b), 'zh-Hant', {numeric: true}); // 依名稱開頭序號（數字大小）排列
 /* 清除匯入的資料與填報，保留專案本身（編號、工程資料、設定），供重新匯入 */
 function clearProjectData(d) { d.items = []; d.schedule = []; d.logs = {}; d.inspections = []; d.supervisions = []; d.forms = []; d.flags = []; }
@@ -2565,16 +2576,16 @@ function DriveImport({existing, onCreate, onReplace, onClose, auto}) {
 
 function DelModal({p, online, inCloud, onDel, onClose}) {
   const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [typed, setTyped] = useState(''), [actor, setActor] = useState(() => { try { return localStorage.getItem('ss.actor') || ''; } catch { return ''; } });
-  const nameOk = online || typed.trim() === (p.info.name || '').trim();
+  const nameOk = online || [p.info.name, pname(p)].some(n => typed.trim() === (n || '').trim());
   const go = async c => { setBusy(true); setErr('');
     try { try { localStorage.setItem('ss.actor', actor.trim()); } catch {}
       if (!online) downloadBlob(new Blob([JSON.stringify(p, null, 1)], {type: 'application/json'}), `${p.info.name || '專案'}_刪除前備份_${todayISO().replace(/-/g, '')}.json`);
       await onDel(c, actor.trim() || '未具名'); } catch (e) { setErr(e.message); setBusy(false); } };
-  return html`<${Modal} title=${`刪除專案「${p.info.name}」`} onClose=${onClose}>
+  return html`<${Modal} title=${`刪除專案「${pname(p)}」`} onClose=${onClose}>
     <div className="mute" style=${{marginBottom: '8px'}}>本機的匯入資料與填報紀錄都會刪除。</div>
     ${online ? html`<div className="msg ok">保險：刪除前會自動把本機這份資料封存到公司雲端（封存失敗就不刪除），誤刪時可請管理員從封存檔還原。${inCloud ? '這個專案在雲端也有備份，請選擇要不要一起刪除；雲端備份刪除前同樣會先封存。' : ''}</div>`
-      : html`<div className="msg warn">未連線公司雲端，無法自動封存。按下刪除時會先下載一份 JSON 備份到你的電腦，請妥善保存。為避免誤刪，請輸入專案名稱確認：
-        <input style=${{width: '100%', marginTop: '6px'}} placeholder=${p.info.name} value=${typed} onChange=${e => setTyped(e.target.value)} /></div>`}
+      : html`<div className="msg warn">未連線公司雲端，無法自動封存。按下刪除時會先下載一份 JSON 備份到你的電腦，請妥善保存。為避免誤刪，請輸入專案名稱（或簡稱「${pname(p)}」）確認：
+        <input style=${{width: '100%', marginTop: '6px'}} placeholder=${pname(p)} value=${typed} onChange=${e => setTyped(e.target.value)} /></div>`}
     ${online && html`<label className="f" style=${{margin: '8px 0'}}>操作人（記錄在封存檔與作業紀錄）<input value=${actor} onChange=${e => setActor(e.target.value)} placeholder="你的姓名" /></label>`}
     <div className="row">
       <button className="b d" disabled=${busy || !nameOk} onClick=${() => go(false)}>${inCloud ? '只刪除本機（保留雲端備份）' : online ? '刪除本機專案' : '下載備份並刪除'}</button>
@@ -2634,7 +2645,7 @@ function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onP
       ${rows.length ? html`<div className="tw"><table><thead><tr><th>專案</th><th>雲端版本</th><th>狀態</th><th></th></tr></thead><tbody>${rows.map(({id, local, remote: r}) => {
         const linked = Cloud.v(id) != null, s = st[id], dis = busy || s === 'saving';
         const label = !r ? '僅在本機' : !local ? '僅在雲端' : !linked ? '尚未連結（雲端已有同編號專案）' : SYNC_LABEL[s] || (r.version > Cloud.v(id) ? SYNC_LABEL.behind : '已同步');
-        return html`<tr key=${id}><td>${local ? local.info.name : r.name}</td><td className="nw">${r ? `v${r.version}・${roc(r.updated_at.slice(0, 10))}` : '—'}</td><td>${label}</td>
+        return html`<tr key=${id}><td title=${local ? local.info.name : r.name}>${local ? pname(local) : autoShort(r.name)}</td><td className="nw">${r ? `v${r.version}・${roc(r.updated_at.slice(0, 10))}` : '—'}</td><td>${label}</td>
           <td className="nw">${!r && local && html`<button className="b p" disabled=${dis} onClick=${() => run(() => onPush(local, false))}>上傳到雲端</button>`}
             ${r && !local && html`<button className="b p" disabled=${dis} onClick=${() => run(() => onPull(id, false))}>下載到本機</button>`}
             ${r && local && html`<button className="b" disabled=${dis} onClick=${() => run(() => onPull(id, true))}>下載雲端版</button> <button className="b" disabled=${dis} onClick=${() => run(() => onPush(local, true))}>以本機覆蓋雲端</button>`}</td></tr>`; })}</tbody></table></div>`
@@ -2687,7 +2698,7 @@ function App() {
       <div className="hbtn"><button className="b" onClick=${create}>＋ 新增</button>
       <button className="b" onClick=${() => setDrv(true)}>☁ 雲端導入</button>
       <button className="b" onClick=${() => { setCloudOpen(true); refresh().catch(console.error); }} title=${cc ? '已連線公司雲端' : '輸入公司存取碼'}>⇅ 雲端同步${p && cc && syncSt[p.id] ? '（' + SYNC_LABEL[syncSt[p.id]].replace(/（.*/, '') + '）' : ''}</button></div>
-      <select value=${cur || ''} onChange=${e => setCur(e.target.value)}>${!projects.length && html`<option value="">（尚無專案）</option>`}${[...projects].sort((a, b) => seqCmp(a.info.name, b.info.name)).map(x => html`<option key=${x.id} value=${x.id}>${x.info.name}</option>`)}</select></header>
+      <select value=${cur || ''} onChange=${e => setCur(e.target.value)}>${!projects.length && html`<option value="">（尚無專案）</option>`}${[...projects].sort((a, b) => seqCmp(a.info.name, b.info.name)).map(x => html`<option key=${x.id} value=${x.id} title=${x.info.name}>${pname(x)}</option>`)}</select></header>
     ${delAsk && p && html`<${DelModal} p=${p} online=${!!cc} inCloud=${!!cc && remote.some(r => r.id === p.id)} onDel=${doDel} onClose=${() => setDelAsk(false)} />`}
     ${cloudOpen && html`<${CloudModal} code=${cc} projects=${projects} remote=${remote} st=${syncSt} onClose=${() => setCloudOpen(false)} onRefresh=${refresh} onPull=${pullCloud} onPush=${pushCloud} onCode=${setCode} />`}
     ${drv && html`<${DriveImport} auto=${(() => { const a = sessionStorage.getItem('ss.gimport') === '1'; sessionStorage.removeItem('ss.gimport'); return a; })()} existing=${projects} onCreate=${addProject} onReplace=${replaceProject} onClose=${() => setDrv(false)} />`}
