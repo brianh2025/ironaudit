@@ -6,7 +6,7 @@
 <title>Ironaudit 智慧監造報表</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjAgMTIwIiB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIyNiIgZmlsbD0iIzFCMjYzMiIvPjxwb2x5Z29uIGZpbGw9IiNGRkZGRkYiIHBvaW50cz0iMjEuMzYsMjYuNDAgNzUuMTIsMjYuNDAgNzUuMTIsMzkuODQgNTQuOTYsMzkuODQgNTQuOTYsOTMuNjAgMjEuMzYsOTMuNjAgMjEuMzYsODAuMTYgNDEuNTIsODAuMTYgNDEuNTIsMzkuODQgMjEuMzYsMzkuODQiLz48cG9seWdvbiBmaWxsPSIjRjI2QjFEIiBwb2ludHM9IjU0Ljk2LDgwLjE2IDk1LjI4LDI4LjA4IDk1LjI4LDQ0Ljg4IDU0Ljk2LDkzLjYwIi8+PC9zdmc+">
 <style>
-:root{--bg:#f4f6f8;--card:#fff;--ink:#1f2933;--mute:#6b7785;--line:#d9dee4;--pri:#1B2632;--pri2:#fdeee4;--acc:#F26B1D;--ok:#1a7f37;--okbg:#e6f4ea;--warn:#9a6700;--warnbg:#fff4d6;--bad:#cf222e;--badbg:#ffe5e5}
+:root{--bg:#f4f6f8;--card:#fff;--ink:#1f2933;--mute:#5b6673;--line:#d9dee4;--pri:#1B2632;--pri2:#fdeee4;--acc:#F26B1D;--ok:#166b2f;--okbg:#e6f4ea;--warn:#845800;--warnbg:#fff4d6;--bad:#b4232c;--badbg:#ffe5e5}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Inter","Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
 .num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
@@ -77,10 +77,12 @@ input,select,textarea{font:inherit;padding:6px 9px;border:1px solid var(--line);
 input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(242,107,29,.15)}
 textarea{min-height:60px;resize:vertical}
 button.b{font:inherit;font-weight:500;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04);transition:background .12s}
-button.b:hover{background:#f1f5f9}
+button.b:hover,label.b:hover{background:#f1f5f9}
+label.b{display:inline-flex;align-items:center;font-weight:500;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+label.b.p{background:var(--pri);color:#fff;border-color:var(--pri)}
 button.p{background:var(--pri);color:#fff;border-color:var(--pri)}button.p:hover{background:#2c3b4a}
 button.d{color:var(--bad);border-color:#f0b4b8}
-button.s{padding:2px 8px;font-size:12px}
+button.s{padding:2px 8px;font-size:12px;min-height:24px}
 table{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
 th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 tbody tr:hover td{background:#f8fafc}
@@ -107,6 +109,10 @@ tr.g td{background:#f8fafc;font-weight:600;color:var(--pri)}
 .xrow td{background:#f8fafc}.xrow div{padding:2px 0}
 .grp{cursor:pointer;font-weight:600;color:var(--pri);padding:6px 8px;background:#eef1f4;border-radius:6px;margin-bottom:4px}
 @media(max-width:760px){td,th{overflow-wrap:break-word;padding:6px 5px}.tw table{font-size:12.5px}}
+input[type=file]{max-width:100%}
+@media(max-width:760px){.card{overflow-x:auto}input,select,textarea{font-size:16px}button.b,label.b,.subnav button,nav button{min-height:32px}button.b.p,label.b.p{min-height:48px}}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media print{header,nav,.subnav,.noprint{display:none}}
 .psheets{display:none}
 /* 手寫字體測試對照：只套在預填的欄位值，標籤、抽查標準維持印刷；整張加「測試對照」浮水印，結果欄留白 */
@@ -1292,7 +1298,7 @@ function Field({f, rec, set, p}) {
   const v = rec[f.k];
   const on = e => set(f.k, f.type === 'number' ? (e.target.value === '' ? '' : +e.target.value) : f.type === 'check' ? e.target.checked : e.target.value);
   let ctl;
-  if (f.type === 'note') ctl = html`<div className="msg warn">${f.value(rec)}</div>`;
+  if (f.type === 'note') ctl = html`<div role="status" className="msg warn">${f.value(rec)}</div>`;
   else if (f.type === 'textarea') ctl = html`<textarea value=${v || ''} onChange=${on} />`;
   else if (f.type === 'select') ctl = html`<select value=${v || ''} onChange=${on}>${(typeof f.options === 'function' ? f.options(rec) : f.options).map(o => html`<option key=${o} value=${o}>${o || '（未選）'}</option>`)}</select>`;
   else if (f.type === 'check') ctl = html`<span><input type="checkbox" checked=${!!v} onChange=${on} /> ${f.hint || ''}</span>`;
@@ -1317,12 +1323,17 @@ function ItemsPick({p, value, onChange, date}) {
       <span className="mute">已選 ${value.length} 項</span>
     </div>
     <div className="pick">${list.map(x => html`<label key=${x.code}><input type="checkbox" checked=${value.includes(x.code)} onChange=${() => tog(x.code)} />
-      <span className="mute">${x.code}</span> ${x.name} ${worked.includes(x.code) && html`<span className="tag warn">當日施工</span>`}</label>`)}
+      <span className="mute nw">${x.code}</span> ${x.name} ${worked.includes(x.code) && html`<span className="tag warn">當日施工</span>`}</label>`)}
       ${!list.length && html`<div className="mute">無符合工項（請先匯入契約詳細價目表）</div>`}</div></div>`;
 }
 
 function Modal({title, onClose, children}) {
-  return html`<div className="modal" onMouseDown=${e => e.target === e.currentTarget && onClose()}><div className="card">
+  const down = useRef(false), box = useRef(null), close = useRef(onClose); close.current = onClose; // 2.5.2：按下與放開都在背景上才關閉
+  useEffect(() => { // 2.4.3／2.1.2：開啟時焦點移入視窗、Esc 只關最上層、關閉後焦點回原處
+    const prev = document.activeElement, el = box.current; el?.focus();
+    const h = e => { if (e.key === 'Escape' && [...document.querySelectorAll('.modal')].at(-1) === el?.parentElement) close.current(); };
+    document.addEventListener('keydown', h); return () => { document.removeEventListener('keydown', h); prev?.focus?.(); }; }, []);
+  return html`<div className="modal" role="dialog" aria-modal="true" aria-label=${title} onPointerDown=${e => { down.current = e.target === e.currentTarget; }} onClick=${e => { if (down.current && e.target === e.currentTarget) onClose(); }}><div className="card" ref=${box} tabIndex="-1">
     <div className="row" style=${{justifyContent: 'space-between'}}><h2>${title}</h2><button className="b" onClick=${onClose}>關閉</button></div>${children}</div></div>`;
 }
 
@@ -1338,7 +1349,7 @@ function useNarrow() {
 const CT_NW = /日期|日$|表單號|結果|類別|報告/; // 短欄位不換行，避免手機上日期、表單號被拆成一字一行
 function CTable({cols, rows, onRow}) {
   const narrow = useNarrow(), [ex, setEx] = useState({});
-  const sec = narrow ? cols.filter(c => c[2]) : [], pri = narrow ? cols.filter(c => !c[2]) : cols;
+  const vis = cols.filter(c => narrow || c[4] !== 'm'), sec = narrow ? vis.filter(c => c[2]) : [], pri = narrow ? vis.filter(c => !c[2]) : vis; // c[4]==='m'：只在手機展開列顯示
   return html`<div className="tw"><table><thead><tr>${sec.length ? html`<th style=${{width: '1%'}}></th>` : ''}${pri.map(c => html`<th key=${c[0]} className=${c[3] || ''}>${c[0]}</th>`)}</tr></thead><tbody>
     ${rows.flatMap(r => [html`<tr key=${r.id} style=${onRow ? {cursor: 'pointer'} : null} onClick=${onRow ? () => onRow(r) : null}>${sec.length ? html`<td onClick=${e => { e.stopPropagation(); setEx({...ex, [r.id]: !ex[r.id]}); }}>${ex[r.id] ? '▼' : '▶'}</td>` : ''}${pri.map(c => html`<td key=${c[0]} className=${c[3] || (CT_NW.test(c[0]) ? 'nw' : '')}>${c[1](r)}</td>`)}</tr>`,
       ex[r.id] && sec.length ? html`<tr key=${r.id + 'x'} className="xrow"><td colSpan=${pri.length + 1}>${sec.map(c => html`<div key=${c[0]}><span className="mute">${c[0]}：</span>${c[1](r)}</div>`)}</td></tr>` : null])}
@@ -1357,7 +1368,7 @@ function RecordTab({p, update, listKey, title, fields, cols, filter, defaults, p
   const shown = list.filter(r => !q || norm(JSON.stringify(r) + (r.items || []).map(c => p.items.find(x => x.code === c)?.name).join()).includes(norm(q)));
   return html`<div className="card">
     <div className="row" style=${{justifyContent: 'space-between'}}><h2>${title}（${list.length}）</h2>
-      <div className="row">${groupable && html`<select value=${gb} onChange=${e => setGroup(e.target.value)} title="分類方式"><option value="">不分類</option><option value="item">依工項</option><option value="month">依月份</option><option value="itemMonth">依工項＋月份</option></select>`}<input placeholder="搜尋" value=${q} onChange=${e => setQ(e.target.value)} /><button className="b p" onClick=${() => setEd(mkNew())}>＋ 新增</button></div></div>
+      <div className="row">${groupable && html`<select value=${gb} onChange=${e => setGroup(e.target.value)} title="分類方式" aria-label="分類方式"><option value="">不分類</option><option value="item">依工項</option><option value="month">依月份</option><option value="itemMonth">依工項＋月份</option></select>`}<input placeholder="搜尋" aria-label="搜尋" value=${q} onChange=${e => setQ(e.target.value)} /><button className="b p" onClick=${() => setEd(mkNew())}>＋ 新增</button></div></div>
     ${note && html`<div className="mute" style=${{marginBottom: '8px'}}>${note}</div>`}
     ${!shown.length ? html`<div className="empty">尚無紀錄</div>` : !gb ? html`<${CTable} cols=${cols} rows=${shown} onRow=${r => setEd({...r})} />`
       : groupRecs(p, shown, gb).map(([k, label, rs]) => html`<div key=${k} style=${{marginBottom: '6px'}}>
@@ -1418,7 +1429,7 @@ function Dashboard({p, C, go}) {
         <span>工期<b>${roc(p.info.startDate)}～${roc(di.end)}</b></span>
         <span>契約金額<b>${money(+p.info.amount)} 元</b></span></div>
     </div>
-    ${!p.items.length && html`<div className="msg warn">尚未匯入契約詳細價目表，請先到「資料匯入」。</div>`}
+    ${!p.items.length && html`<div role="status" className="msg warn">尚未匯入契約詳細價目表，請先到「資料匯入」。</div>`}
     <div className="meta">
       <div><div className="l">資料截至</div><div className="v">${roc(d)}（${wkday(d)}）</div></div>
       <div><div className="l">工期 已用／剩餘</div><div className=${'v ' + (di.left < 0 ? 'bad' : '')}>${di.used}／${di.left} 天</div></div>
@@ -1432,7 +1443,7 @@ function Dashboard({p, C, go}) {
       <div className="track"><div className="lab"><span>實際</span><b>${pct(C.last?.cum)}</b></div>${bar(C.last?.cum, 'var(--acc)')}</div>
       <div className="track"><div className="lab"><span>預定</span><b>${pct(C.last?.sched)}</b></div>${bar(C.last?.sched, '#94a3b8')}</div>
       <div className="track"><div className="lab"><span>工期進度</span><b>${di.total ? Math.round(di.used / di.total * 100) : 0}%（第 ${di.used}／${di.total} 天）</b></div>${bar(di.total ? di.used / di.total : 0, '#cbd5e1')}</div>
-      ${Number.isFinite(gap) && gap < -0.05 && html`<div className="msg bad" style=${{marginBottom: 0}}>實際進度落後預定 ${(-gap * 100).toFixed(2)}%，已超過 5%，依規定應檢討趕工計畫。</div>`}
+      ${Number.isFinite(gap) && gap < -0.05 && html`<div role="status" className="msg bad" style=${{marginBottom: 0}}>實際進度落後預定 ${(-gap * 100).toFixed(2)}%，已超過 5%，依規定應檢討趕工計畫。</div>`}
     </div>
     <div className="tiles">
       ${T('本週查驗缺漏', A.miss + ' 項', A.miss ? 'bad' : 'ok', 'audit')}
@@ -1503,22 +1514,22 @@ function ImportTab({p, update}) {
   const ld = res?.logs ? Object.keys(res.logs.logs).sort() : [];
   return html`<div>
     ${F('all', '① 一鍵匯入整合活頁簿', '既有的施工日誌整合活頁簿（含「契約詳細表」「工程項目」「記事」「出工機具」「工程資料」分頁）或本系統匯出、廠商填回的「整合連動版」，一次讀入工程資料、契約項目、預定進度與施工日誌。', false, 'Excel（整合活頁簿或整合連動版），一次讀入全部')}
-    <div className="grid" style=${{gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))'}}>
+    <div className="grid" style=${{gridTemplateColumns: 'repeat(auto-fill,minmax(min(320px,100%),1fr))'}}>
       ${F('items', '② 契約詳細價目表（預算書）', 'Excel 或 PDF 皆可。自動尋找含「項次／項目及說明／單位／數量／單價」表頭的分頁；利潤管理費、營業稅自動判為比例項目（依前方項目完成比例分攤）。', false, 'Excel 或 PDF')}
       <div className="card"><h2>③ 預定進度表</h2><div className="mute">Excel 或 PDF，或貼上兩欄</div><details className="mute" style=${{margin: '4px 0 8px'}}><summary>格式說明</summary>Excel 或 PDF 皆可（PDF 需先填開工日期以補年份）。自動辨識「累計預定進度」欄（直式）或「累計」列（橫式 10 日區塊）；只有 S 曲線圖、沒有數字的 PDF 讀不到。格式特殊時，可直接貼上兩欄：日期、累計預定%。</details>
         <input type="file" accept=".xlsx,.xlsm,.xls,.pdf" onChange=${e => { run('schedule', e.target.files); e.target.value = ''; }} />
-        <textarea style=${{width: '100%', marginTop: '8px'}} placeholder=${'115/08/12\t1.25\n115/08/22\t3.80'} value=${paste} onChange=${e => setPaste(e.target.value)} />
+        <textarea aria-label="貼上預定進度（日期與累計百分比）" style=${{width: '100%', marginTop: '8px'}} placeholder=${'115/08/12\t1.25\n115/08/22\t3.80'} value=${paste} onChange=${e => setPaste(e.target.value)} />
         <button className="b" onClick=${() => { const pts = parsePastedSchedule(paste); if (!pts.length) return alert('讀不到「日期＋百分比」資料'); setRes({mode: 'schedule', files: ['貼上資料'], schedule: {sheet: '貼上', how: '手動貼上', points: pts}}); }}>解析貼上內容</button></div>
       ${F('logs', '④ 廠商施工日誌', '支援：整合活頁簿（工程項目矩陣＋記事＋出工機具）、本系統整合連動版、一日一頁的「公共工程施工日誌」Excel，或廠商提供的施工日誌 PDF（文字型，可多檔、一檔多日；掃描影像檔需先 OCR）。工項以名稱、單價、單位對應契約項目。', true, 'Excel 或 PDF，可多檔')}
     </div>
-    ${busy && html`<div className="msg warn">${busy}</div>`}
+    ${busy && html`<div role="status" className="msg warn">${busy}</div>`}
     ${res && html`<${Modal} title="匯入預覽" onClose=${() => setRes(null)}>
       <div className="mute">檔案：${res.files.join('、')}</div>
       ${res.info && Object.keys(res.info).length > 0 && html`<h3><label><input type="checkbox" checked=${pick.info} onChange=${e => setPick({...pick, info: e.target.checked})} /> 工程資料</label></h3>
         <div className="mute">${Object.entries(res.info).map(([k, v]) => `${INFO_LABEL[k] || k}：${k === 'startDate' ? roc(v) : v}${p.info[k] && p.info[k] != v ? `（原 ${k === 'startDate' ? roc(p.info[k]) : p.info[k]}）` : ''}`).join('｜')}</div>`}
       ${res.items && html`<h3><label><input type="checkbox" checked=${pick.items} onChange=${e => setPick({...pick, items: e.target.checked})} /> 契約項目：${res.items.items.length} 項（分頁「${res.items.sheet}」）</label></h3>
         <div className="mute">計量項目合計 ${money(res.items.items.filter(x => x.kind === 'normal').reduce((s, x) => s + x.qty * x.price, 0))} 元；比例項目：${res.items.items.filter(x => x.kind === 'ratio').map(x => x.name).join('、') || '無'}；預設需查驗 ${res.items.items.filter(x => x.inspect).length} 項</div>
-        ${p.items.length > 0 && html`<div className="msg warn">將取代現有 ${p.items.length} 個契約項目（同代碼項目保留「需查驗／類型」設定）。</div>`}`}
+        ${p.items.length > 0 && html`<div role="status" className="msg warn">將取代現有 ${p.items.length} 個契約項目（同代碼項目保留「需查驗／類型」設定）。</div>`}`}
       ${res.schedule && html`<h3><label><input type="checkbox" checked=${pick.schedule} onChange=${e => setPick({...pick, schedule: e.target.checked})} /> 預定進度：${res.schedule.points.length} 個點（${res.schedule.sheet}／${res.schedule.how}）</label></h3>
         <div className="mute">${roc(res.schedule.points[0].date)} ${pct(res.schedule.points[0].cum)} → ${roc(res.schedule.points.at(-1).date)} ${pct(res.schedule.points.at(-1).cum)}</div>`}
       ${res.logs && html`<h3><label><input type="checkbox" checked=${pick.logs} onChange=${e => setPick({...pick, logs: e.target.checked})} /> 施工日誌：${ld.length} 天（${roc(ld[0])}～${roc(ld.at(-1))}）</label></h3>
@@ -1526,7 +1537,7 @@ function ImportTab({p, update}) {
         ${res.logs.unmatched.length > 0 && html`<${UnmatchedMap} list=${res.logs.unmatched} items=${(res.items?.items || p.items).filter(x => x.kind === 'normal')} amap=${amap} setAmap=${setAmap} />`}`}
       ${res.records && html`<h3><label><input type="checkbox" checked=${pick.records} onChange=${e => setPick({...pick, records: e.target.checked})} /> 各項填報：查驗 ${res.records.inspections.length}、督導查核 ${res.records.supervisions.length}、安環交汛表單 ${res.records.forms.length} 筆</label></h3>
         <div className="mute">同表單號與日期者以匯入內容更新，其餘新增。</div>`}
-      ${!res.items && !res.schedule && !res.logs && !res.records && html`<div className="msg bad">檔案中找不到可辨識的資料。</div>`}
+      ${!res.items && !res.schedule && !res.logs && !res.records && html`<div role="status" className="msg bad">檔案中找不到可辨識的資料。</div>`}
       <div className="row" style=${{justifyContent: 'flex-end', marginTop: '12px'}}><button className="b p" onClick=${apply} disabled=${!res.items && !res.schedule && !res.logs && !res.records}>確認匯入</button></div>
     </${Modal}>`}
   </div>`;
@@ -1535,7 +1546,7 @@ function ImportTab({p, update}) {
 /* 名稱對不到的工項：列出建議對應，使用者確認後併入並記住 */
 function UnmatchedMap({list, items, amap, setAmap}) {
   const g = {}; list.forEach(u => { const k = norm(u.name); (g[k] = g[k] || {name: u.name, unit: u.unit, q: 0, days: new Set()}); g[k].q += u.q; g[k].days.add(u.date); });
-  return html`<div className="msg warn"><b>以下名稱與契約項目不完全相同，請確認對應（選好後按確認匯入，下次會自動對應）：</b>
+  return html`<div role="status" className="msg warn"><b>以下名稱與契約項目不完全相同，請確認對應（選好後按確認匯入，下次會自動對應）：</b>
     <table style=${{marginTop: '6px', background: '#fff'}}><thead><tr><th>日誌上的名稱</th><th>單位</th><th className="n">合計數量</th><th className="n">天數</th><th>對應契約項目</th></tr></thead><tbody>
     ${Object.entries(g).map(([k, x]) => html`<tr key=${k}><td>${x.name}</td><td>${x.unit}</td><td className="n">${fmtQ(x.q)}</td><td className="n">${x.days.size}</td>
       <td><select style=${{maxWidth: '360px'}} value=${amap[k] || ''} onChange=${e => setAmap({...amap, [k]: e.target.value})}><option value="">（不匯入）</option>
@@ -1649,7 +1660,7 @@ function InspectionTab(props) {
     {k: 'testName', label: '試驗項目', list: TESTS, show: r => r.testNeed}, {k: 'sampleDate', label: '取樣／會驗日期', type: 'date', show: r => r.testNeed},
     {k: 'reportNo', label: '試驗報告編號（取得報告後回填）', show: r => r.testNeed}, {k: 'reportDate', label: '報告日期', type: 'date', show: r => r.testNeed},
     {k: 'testResult', label: '試驗結果', type: 'select', options: ['', '合格', '不合格'], show: r => r.testNeed}];
-  const cols = [['日期', r => roc(r.date)], ['表單號', r => r.no], ['類別', r => r.type, true], ['工項', r => itemCell(p, r)], ['位置', r => r.location, true], ['結果', r => resTag(r.result)],
+  const cols = [['日期', r => roc(r.date)], ['表單號', r => r.no], ['類別', r => r.type, true], ['工項', r => itemCell(p, r)], ['工項全名', r => itemNames(p, r.items).join('、') || '—', true, '', 'm'], ['位置', r => r.location, true], ['結果', r => resTag(r.result)],
     ['試驗報告', r => r.testNeed ? (r.reportNo ? html`<span className="tag ok">${r.reportNo}</span>` : html`<span className="tag warn">待回填</span>`) : '']];
   return html`<${RecordTab} ...${props} listKey="inspections" title="查驗紀錄" groupable=${true} fields=${fields} cols=${cols} defaults=${{type: '施工查驗', items: [], result: ''}} prefixKey=${r => formPrefix(props.p, r, 'inspections')}
     note="材料查驗以「進場查驗」填報；廠商日誌若載明有辦理會驗，勾選「試驗會驗」，待取得報告後，在該批材料「進場日」的進場查驗單回填報告編號、報告日期、試驗結果（「試驗回填」頁會列出待回填項目）。工項請勾選契約項目，每週稽核會據此比對施工日誌。「帶入當日施工項目」會依查驗日期帶出當天施工日誌有數量的需查驗工項。" />`;
@@ -1855,7 +1866,7 @@ function TplEditor({init, onSave, onClose}) {
     ${preFields.length > 0 && html`<div className="card" style=${{margin: '6px 0'}}><b>此頁預填文字</b><span className="mute">（多頁範本每一頁可不同；留空＝用紀錄本身的內容。紀錄已自行修改的內容優先）</span>
       ${preFields.map(f => html`<label key=${f} className="f wide">${f}${placed.includes(f) ? '' : '（此頁尚未放置／對應這個欄位，需先放置才會印出）'}<textarea rows="2" value=${cand.pre?.[f] || ''} onChange=${ev => patch(c => ({...c, pre: {...c.pre, [f]: ev.target.value}}))} /></label>`)}</div>`}
     ${pdf ? html`<${PdfFields} key=${cand.id} c=${cand} fields=${fields} patch=${patch} />` : html`
-      ${sel && cand.tables[st]?.rows[sr]?.[sc] && html`<div className="msg warn row">已選儲存格：「${cand.tables[st].rows[sr][sc].t || '（空白）'}」 對應欄位：
+      ${sel && cand.tables[st]?.rows[sr]?.[sc] && html`<div role="status" className="msg warn row">已選儲存格：「${cand.tables[st].rows[sr][sc].t || '（空白）'}」 對應欄位：
         <select value=${cand.map[sel] || ''} onChange=${e => setField(sel, e.target.value)}><option value="">（不對應）</option>${fields.map(f => html`<option key=${f}>${f}</option>`)}</select></div>`}
       <div style=${{maxHeight: '55vh', overflow: 'auto', background: '#fff'}}>${cand.tables.map((t, ti) => html`<${TplTable} key=${ti} t=${t} ti=${ti} map=${cand.map} sel=${sel} onPick=${setSel} />`)}</div>`}
     <div className="row" style=${{justifyContent: 'flex-end', marginTop: '12px'}}><button className="b p" disabled=${!ready.length}
@@ -1977,7 +1988,7 @@ function ScanModal({update, e, onClose}) {
   const open = () => { const b64 = r.scan.data.split(',')[1], u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), url = URL.createObjectURL(new Blob([u8], {type: r.scan.type})); window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000); };
   return html`<${Modal} title=${`掃描檔：${r.no || ''}（${roc(r.date)}）`} onClose=${onClose}>
     <div className="mute">勾稽前必須先上傳這張表單簽核完成的掃描檔（PDF、JPG、PNG，單檔 15 MB 內）。掃描檔存在這個專案的資料裡，匯出 JSON 備份時會一併帶出。</div>
-    ${r.scan ? html`<div className="msg ok" style=${{margin: '8px 0'}}>📎 ${r.scan.name}（${fmtSize(r.scan.size)}，${roc(r.scan.at)} 上傳）</div>` : html`<div className="msg warn" style=${{margin: '8px 0'}}>尚未上傳掃描檔，不能勾稽</div>`}
+    ${r.scan ? html`<div role="status" className="msg ok" style=${{margin: '8px 0'}}>📎 ${r.scan.name}（${fmtSize(r.scan.size)}，${roc(r.scan.at)} 上傳）</div>` : html`<div role="status" className="msg warn" style=${{margin: '8px 0'}}>尚未上傳掃描檔，不能勾稽</div>`}
     <div className="row"><label className="b p">${busy ? '讀取中…' : r.scan ? '更換掃描檔' : '上傳掃描檔'}<input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" disabled=${busy || !!r.checked} onChange=${pick} /></label>
       ${r.scan && html`<button className="b" onClick=${open}>開啟檢視</button><button className="b d" disabled=${!!r.checked} title=${r.checked ? '已勾稽，要先取消勾稽才能移除' : ''} onClick=${() => { if (confirm('移除這張表單的掃描檔？')) rec(null); }}>移除</button>`}
       <button className="b" style=${{marginLeft: 'auto'}} onClick=${onClose}>關閉</button></div>
@@ -2005,7 +2016,7 @@ function EditFormModal({p, update, e, onClose}) {
         <label className="f wide">表單名稱<input value=${f.title || ''} onChange=${ev => set('title', ev.target.value)} /></label>
         <label className="f">檢查結果<select value=${f.result || ''} onChange=${ev => set('result', ev.target.value)}><option value="">（空白）</option><option>合格</option><option>不合格</option><option>符合</option><option>缺失待改善</option><option>已改善</option></select></label>`}
       <label className="f wide">${sup ? '備註' : '缺失／備註'}<textarea rows="2" value=${f.note || ''} onChange=${ev => set('note', ev.target.value)} /></label></div>
-    ${dup && html`<div className="msg warn">這個編號和另一張表單重複</div>`}
+    ${dup && html`<div role="status" className="msg warn">這個編號和另一張表單重複</div>`}
     <div className="row" style=${{justifyContent: 'space-between', marginTop: '12px'}}><button className="b d" onClick=${del}>刪除這張</button><div className="row"><button className="b" onClick=${onClose}>取消</button><button className="b p" disabled=${!f.date} onClick=${save}>儲存</button></div></div></${Modal}>`;
 }
 /* 依頻率產生空白表單：技師督導、防汛每月 1 次；職安衛、交維每週 1 次（可調整），從開工日排到完工日（或今天），已有紀錄的期間不重複產生 */
@@ -2066,10 +2077,10 @@ function FreqModal({p, update, onClose, groups: GL = NEW_FORM_GROUPS, regen0 = f
         r.autoSig = autoSig(r); r.no = nextNo(d, d[k], formPrefix(d, r, k)); d[k].push(r); } } }); onClose(sum, nDel); };
   return html`<${Modal} title="依頻率產生空白表單" onClose=${() => onClose(0)}>
     <div className="mute">從開工日起，依各表單的頻率，為每個期間（週＝週一至週日，月＝日曆月）各產生一張空白表單並自動編號（週表單日期預設取週二，可改週一、週四、週五；月表單預設取每月第 2 個週二，可改第幾個、週幾；日期一律避開週三、週末與國定假日；之後都可逐張修改）；該期間已有同類表單者不重複產生。技師督導的督導技師／內容會帶入上次記住的預填內容。</div>
-    ${noStart && html`<div className="msg bad">請先在「設定」填寫開工日期與契約工期。</div>`}
+    ${noStart && html`<div role="status" className="msg bad">請先在「設定」填寫開工日期與契約工期。</div>`}
     <div className="row" style=${{margin: '8px 0'}}><label><input type="checkbox" checked=${regen} onChange=${e => setRegen(e.target.checked)} /> <b>重新產生</b>（開工日、工期、展延或頻率改了之後使用）</label><label>產生到 <select value=${upto} onChange=${e => setUpto(e.target.value)}><option value="end">完工日（${p.info.startDate ? roc(freqEnd(p, 'end')) : '—'}）</option><option value="today">今天（${roc(todayISO())}）</option></select></label></div>
     <div className="row" style=${{margin: '8px 0'}}><label style=${{flex: 1}}>額外避開的日期（平日、週三、週末與國定假日本來就會避開）<input style=${{width: '100%'}} placeholder="例：7/1、9/1、10/1（每年都避開）或 115/7/1（只避開該年），逗號分隔" value=${avoidTxt} onChange=${e => setAvoidTxt(e.target.value)} /></label></div>
-    ${av.bad.length > 0 && html`<div className="msg bad">看不懂這些日期：${av.bad.join('、')}</div>`}
+    ${av.bad.length > 0 && html`<div role="status" className="msg bad">看不懂這些日期：${av.bad.join('、')}</div>`}
     <div className="tw"><table><thead><tr><th></th><th>表單</th><th>頻率</th><th className="n">期間數</th><th className="n">${regen ? '保留' : '已涵蓋'}</th>${regen ? html`<th className="n">將刪除</th>` : ''}<th className="n">將新增</th></tr></thead><tbody>
       ${GL.map(([g]) => html`<tr key=${g}><td><input type="checkbox" checked=${cfg[g].on} onChange=${e => set(g, 'on', e.target.checked)} /></td><td>${g}</td>
         <td className="nw">每 <input type="number" min="1" style=${{width: '56px'}} value=${cfg[g].n} onChange=${e => set(g, 'n', e.target.value)} /> <select value=${cfg[g].unit} onChange=${e => set(g, 'unit', e.target.value)}><option value="week">週</option><option value="month">月</option></select> 1 次${cfg[g].unit === 'week' ? html` ，日期取 <select value=${cfg[g].wd} onChange=${e => set(g, 'wd', +e.target.value)}>${[['一', 1], ['二', 2], ['四', 4], ['五', 5]].map(([w, i]) => html`<option key=${w} value=${i}>週${w}</option>`)}</select>` : html` ，日期取第 <select value=${cfg[g].nth} onChange=${e => set(g, 'nth', +e.target.value)}>${[1, 2, 3, 4].map(i => html`<option key=${i} value=${i}>${i}</option>`)}</select> 個 <select value=${cfg[g].wd} onChange=${e => set(g, 'wd', +e.target.value)}>${[['一', 1], ['二', 2], ['四', 4], ['五', 5]].map(([w, i]) => html`<option key=${w} value=${i}>週${w}</option>`)}</select>`}</td>
@@ -2143,9 +2154,9 @@ function PrintTab({p, update, only, pick, clearPick}) {
       d.formTemplates = ed.id ? old.map(x => x.id === ed.id ? list[0] : x) : [...old.filter(x => !gs.has(x.group)), ...list]; }); setEd(null); }} />`}
     <div className="card noprint">
       <div className="row" style=${{justifyContent: 'space-between'}}><h2>${only ? only[0].replace(/紀錄表|表單/, '') : '抽查表單'}列印（${all.length}）</h2>
-        <div className="row"><input placeholder="搜尋" value=${q} onChange=${e => setQ(e.target.value)} />
+        <div className="row"><input placeholder="搜尋" aria-label="搜尋" value=${q} onChange=${e => setQ(e.target.value)} />
           <label>起 <input type="date" value=${from} onChange=${e => setFrom(e.target.value)} /></label><label>迄 <input type="date" value=${to} onChange=${e => setTo(e.target.value)} /></label>
-          <select value=${stat} onChange=${e => setStat(e.target.value)}><option value="all">全部</option><option value="todo">未勾稽</option><option value="done">已勾稽</option></select>
+          <select value=${stat} onChange=${e => setStat(e.target.value)} aria-label="勾稽狀態"><option value="all">全部</option><option value="todo">未勾稽</option><option value="done">已勾稽</option></select>
           <button className="b" onClick=${() => togShut(allMonths)} title="依月份收合或展開所有清單">${allMonths.length && allMonths.every(isShut) ? '全部展開' : '全部收合'}</button>
           ${!only && gapN > 0 && html`<button className="b d" title="刪除「列印所有缺漏表單」自動產生、尚未填寫結果、未勾稽也沒有掃描檔的查驗單" onClick=${() => { if (!confirm(`刪除 ${gapN} 張自動補漏產生的查驗單？\n只刪除結果空白、未勾稽、沒有掃描檔者；刪除後這些日期會重新列為缺漏，表單號可再被預編使用。`)) return; const ids = new Set(p.inspections.filter(r => isGapForm(p, r)).map(r => r.id)); update(d => { d.inspections = d.inspections.filter(r => !ids.has(r.id)); }); setSel(s => { const n = new Set(s); ids.forEach(i => n.delete(i)); return n; }); }}>刪除自動補漏（${gapN}）</button>`}
           <button className="b" onClick=${() => tog(ok.map(e => e.r.id), true)}>全選</button><button className="b" onClick=${() => setSel(new Set())}>全不選</button>
@@ -2250,11 +2261,11 @@ function StdCard({p, update}) {
     <div className="mute">上傳監造計畫中的「材料品質檢驗標準表」（文字型 PDF）。要不要試驗、試驗哪些項目，依此標準判定；「適用材料」決定哪些材料查驗會對到該列（留空＝不自動對應）。解析結果請核對並修正。</div>
     ${rows.length ? html`<div className="tw" style=${{marginTop: '6px'}}><table><thead><tr><th>項次</th><th>試驗項目</th><th>抽查頻率</th><th>管理標準</th><th>適用材料</th><th></th></tr></thead><tbody>
       ${rows.map(r => html`<tr key=${r.id}><td className="nw">${r.no}</td>
-        <td><textarea rows="2" style=${{width: '100%'}} defaultValue=${r.test} onBlur=${e => setRow(r.id, 'test', e.target.value.trim())} /></td>
-        <td><textarea rows="2" style=${{width: '100%'}} defaultValue=${r.freq} onBlur=${e => setRow(r.id, 'freq', e.target.value.trim())} /></td>
-        <td><textarea rows="2" style=${{width: '100%'}} defaultValue=${r.std} onBlur=${e => setRow(r.id, 'std', e.target.value.trim())} /></td>
-        <td><select value=${r.mat || ''} onChange=${e => setRow(r.id, 'mat', e.target.value)}><option value="">（不對應）</option>${STD_MATS.map(m => html`<option key=${m}>${m}</option>`)}</select></td>
-        <td><button className="b" onClick=${() => update(d => { d.testStandard.rows = d.testStandard.rows.filter(x => x.id !== r.id); })}>刪除</button></td></tr>`)}</tbody></table></div>` : ''}
+        <td><textarea rows="2" aria-label="試驗項目" style=${{width: '100%', minWidth: '9em'}} defaultValue=${r.test} onBlur=${e => setRow(r.id, 'test', e.target.value.trim())} /></td>
+        <td><textarea rows="2" aria-label="抽查頻率" style=${{width: '100%', minWidth: '9em'}} defaultValue=${r.freq} onBlur=${e => setRow(r.id, 'freq', e.target.value.trim())} /></td>
+        <td><textarea rows="2" aria-label="管理標準" style=${{width: '100%', minWidth: '9em'}} defaultValue=${r.std} onBlur=${e => setRow(r.id, 'std', e.target.value.trim())} /></td>
+        <td><select aria-label="適用材料" value=${r.mat || ''} onChange=${e => setRow(r.id, 'mat', e.target.value)}><option value="">（不對應）</option>${STD_MATS.map(m => html`<option key=${m}>${m}</option>`)}</select></td>
+        <td><button className="b nw" onClick=${() => update(d => { d.testStandard.rows = d.testStandard.rows.filter(x => x.id !== r.id); })}>刪除</button></td></tr>`)}</tbody></table></div>` : ''}
     ${ap && html`<${StdApply} p=${p} update=${update} onClose=${() => setAp(false)} />`}</div>`;
 }
 
@@ -2335,9 +2346,9 @@ function TestTab({p, update}) {
   const due = +p.settings.testDue || 30;
   const cols = [['查驗表單號', r => r.no], ['材料', r => testMat(p, r), false, 'nw'], ['進場日', r => roc(r.date), true], ['會驗日', r => roc(r.sampleDate || r.date), true],
     ['已過天數', r => { const age = dayDiff(r.sampleDate || r.date, todayISO()); return html`<span className=${!r.reportNo && age > due ? 'tag bad' : ''}>${age}</span>`; }, false, 'n'],
-    ['試驗報告編號', r => html`<input key=${r.id + 'n'} defaultValue=${r.reportNo || ''} onBlur=${e => set(r.id, 'reportNo', e.target.value.trim())} placeholder="輸入後離開欄位即儲存" />`],
-    ['報告日期', r => html`<input type="date" value=${r.reportDate || ''} onChange=${e => set(r.id, 'reportDate', e.target.value)} />`, true],
-    ['結果', r => html`<select value=${r.testResult || ''} onChange=${e => set(r.id, 'testResult', e.target.value)}><option value="">—</option><option>合格</option><option>不合格</option></select>`, true]];
+    ['試驗報告編號', r => html`<input key=${r.id + 'n'} aria-label=${'試驗報告編號 ' + r.no} defaultValue=${r.reportNo || ''} onBlur=${e => set(r.id, 'reportNo', e.target.value.trim())} placeholder="輸入後離開欄位即儲存" />`],
+    ['報告日期', r => html`<input type="date" aria-label=${'報告日期 ' + r.no} value=${r.reportDate || ''} onChange=${e => set(r.id, 'reportDate', e.target.value)} />`, true],
+    ['結果', r => html`<select aria-label=${'試驗結果 ' + r.no} value=${r.testResult || ''} onChange=${e => set(r.id, 'testResult', e.target.value)}><option value="">—</option><option>合格</option><option>不合格</option></select>`, true]];
   return html`<div><${StdCard} p=${p} update=${update} /><div className="card" style=${{marginTop: '8px'}}><div className="row" style=${{justifyContent: 'space-between'}}><h2>試驗報告編號回填（${list.length}）</h2>
     <label><input type="checkbox" checked=${all} onChange=${e => setAll(e.target.checked)} /> 含已回填</label></div>
     <div className="mute" style=${{marginBottom: '6px'}}>取樣超過 ${due} 天仍未回填者標紅（天數可於專案設定調整）。</div>
@@ -2352,7 +2363,7 @@ function AuditTab({p, C, quick, update, printMissing}) {
   return html`<div>
     <div className="card"><div className="row" style=${{justifyContent: 'space-between'}}>
       <div className="row"><button className="b" onClick=${() => setMon(addDays(mon, -7))}>◀ 上週</button>
-        <input type="date" value=${mon} onChange=${e => e.target.value && setMon(mondayOf(e.target.value))} />
+        <input type="date" aria-label="稽核週別（選任一天）" value=${mon} onChange=${e => e.target.value && setMon(mondayOf(e.target.value))} />
         <button className="b" onClick=${() => setMon(addDays(mon, 7))}>下週 ▶</button>
         <b>${roc(A.monday)}（一）～ ${roc(A.end)}（日）</b></div>
       <div className="row"><button className="b" onClick=${() => exportAuditExcel(p, A)}>匯出本週稽核表 Excel</button>
@@ -2361,7 +2372,7 @@ function AuditTab({p, C, quick, update, printMissing}) {
           if (!confirm(`依施工日誌與監造計畫的抽查標準表，整個專案應補 ${L.length} 張施工抽查紀錄表，將依施工日期新增查驗單（結果空白、表單號依預編號碼、檢查位置帶入日誌樁號部位），並直接列印。${M.anomalies.length ? `\n\n另有 ${M.anomalies.length} 筆日誌記載無法施作卻有申報數量，列為異常待確認，不會產生查驗單。` : ''}\n\n新增後這些日期會視為已有查驗紀錄。要繼續嗎？`)) return;
           const recs = L.map(({o, m}) => ({id: uid(), date: m.date, type: '施工查驗', items: [o.it.code], location: m.pos, content: o.it.name + (m.dates.length > 1 ? `（施工日 ${m.dates.map(rocMD).join('、')}）` : ''), result: '', no: m.no, gap: true}));
           update(d => { d.inspections.push(...recs); }); printMissing(recs.map(r => r.id)); }}>列印所有缺漏表單</button>
-        <button className="b p" title="不分週次：依工項列出整個專案缺漏的查驗次數、日期與預編表單編號" onClick=${() => exportAuditAll(p).catch(e => alert('匯出失敗：' + e.message))}>匯出全部缺漏（依工項）</button></div></div>
+        <button className="b" title="不分週次：依工項列出整個專案缺漏的查驗次數、日期與預編表單編號" onClick=${() => exportAuditAll(p).catch(e => alert('匯出失敗：' + e.message))}>匯出全部缺漏（依工項）</button></div></div>
       <div className="kpis" style=${{marginTop: '10px'}}>
         <div className="kpi"><div className="l">本週施工之需查驗工項</div><div className="v">${A.rows.length}</div></div>
         <div className="kpi"><div className="l">已查驗</div><div className="v ok" style=${{background: 'none'}}>${cnt('ok')}</div></div>
@@ -2372,12 +2383,12 @@ function AuditTab({p, C, quick, update, printMissing}) {
       ${A.rows.length ? html`<div className="tw"><table><thead><tr><th>代碼</th><th>工項</th><th>本週施工日</th><th className="n">本週數量</th><th>查驗表單號</th><th>稽核結果</th><th>未查驗日</th><th className="noprint"></th></tr></thead><tbody>
         ${A.rows.map(r => html`<tr key=${r.it.code}><td className="mute nw">${r.it.code}</td><td>${r.it.name}</td><td>${r.work.map(d => rocMD(d)).join('、')}</td><td className="n">${fmtQ(r.qty)} ${r.it.unit}</td>
           <td>${r.nos.join('、')}</td><td><${Tag} s=${r.status} /></td><td>${r.missDays.map(d => rocMD(d)).join('、')}</td>
-          <td className="noprint">${r.status !== 'ok' && html`<button className="b s" onClick=${() => quick({items: [r.it.code], date: r.missDays[0], type: '施工查驗'})}>補填查驗</button>`}</td></tr>`)}
+          <td className="noprint">${r.status !== 'ok' && html`<button className="b s nw" onClick=${() => quick({items: [r.it.code], date: r.missDays[0], type: '施工查驗'})}>補填查驗</button>`}</td></tr>`)}
       </tbody></table></div>` : html`<div className="empty">本週施工日誌無需查驗工項的完成數量</div>`}</div>
     ${(() => { const M = missingInspections(p); return (M.excluded.length || M.anomalies.length) ? html`<div className="card"><h2>未列入查驗的工項與異常</h2>
       ${M.excluded.length > 0 && html`<div className="mute">監造計畫未訂抽查標準表，不列入應查驗（建議監造單位判斷是否補訂）：${M.excluded.map(e => `${e.it.name}（${e.days.length} 天）`).join('、')}</div>`}
-      ${M.anomalies.length > 0 && html`<div className="msg warn" style=${{marginTop: '6px'}}>日誌記載無法施作卻有申報數量，需確認（不產生查驗單）：${M.anomalies.map(a => `${rocMD(a.date)} ${a.it.name}`).join('、')}</div>`}</div>` : null; })()}
-    <div className="grid" style=${{gridTemplateColumns: 'repeat(auto-fill,minmax(360px,1fr))'}}>
+      ${M.anomalies.length > 0 && html`<div role="status" className="msg warn" style=${{marginTop: '6px'}}>日誌記載無法施作卻有申報數量，需確認（不產生查驗單）：${M.anomalies.map(a => `${rocMD(a.date)} ${a.it.name}`).join('、')}</div>`}</div>` : null; })()}
+    <div className="grid" style=${{gridTemplateColumns: 'repeat(auto-fill,minmax(min(360px,100%),1fr))'}}>
       <div className="card"><h2>試驗報告未回填（截至週日）</h2>${A.pendingTests.length ? html`<table><tbody>${A.pendingTests.map(t => html`<tr key=${t.r.id}><td>${t.r.no}</td><td>${t.r.testName}</td><td>${roc(t.r.sampleDate || t.r.date)}</td><td className="n"><span className=${t.age > p.settings.testDue ? 'tag bad' : ''}>${t.age} 天</span></td></tr>`)}</tbody></table>` : html`<div className="mute">無</div>`}</div>
       <div className="card"><h2>本週表單填報</h2><table><tbody>${Object.entries(A.forms).map(([k, v]) => html`<tr key=${k}><td>${k}</td><td className="n">${v} 件</td><td>${!v && (k !== '防汛' || A.flood) ? html`<span className="tag warn">本週未填報</span>` : ''}</td></tr>`)}
         <tr><td>技師督導／查核</td><td className="n">${A.sup.length} 件</td><td></td></tr></tbody></table>
@@ -2586,15 +2597,15 @@ function DelModal({p, online, inCloud, onDel, onClose}) {
       await onDel(c, actor.trim() || '未具名'); } catch (e) { setErr(e.message); setBusy(false); } };
   return html`<${Modal} title=${`刪除專案「${pname(p)}」`} onClose=${onClose}>
     <div className="mute" style=${{marginBottom: '8px'}}>本機的匯入資料與填報紀錄都會刪除。</div>
-    ${online ? html`<div className="msg ok">保險：刪除前會自動把本機這份資料封存到公司雲端（封存失敗就不刪除），誤刪時可請管理員從封存檔還原。${inCloud ? '這個專案在雲端也有備份，請選擇要不要一起刪除；雲端備份刪除前同樣會先封存。' : ''}</div>`
-      : html`<div className="msg warn">未連線公司雲端，無法自動封存。按下刪除時會先下載一份 JSON 備份到你的電腦，請妥善保存。為避免誤刪，請輸入專案名稱（或簡稱「${pname(p)}」）確認：
-        <input style=${{width: '100%', marginTop: '6px'}} placeholder=${pname(p)} value=${typed} onChange=${e => setTyped(e.target.value)} /></div>`}
+    ${online ? html`<div role="status" className="msg ok">保險：刪除前會自動把本機這份資料封存到公司雲端（封存失敗就不刪除），誤刪時可請管理員從封存檔還原。${inCloud ? '這個專案在雲端也有備份，請選擇要不要一起刪除；雲端備份刪除前同樣會先封存。' : ''}</div>`
+      : html`<div role="status" className="msg warn">未連線公司雲端，無法自動封存。按下刪除時會先下載一份 JSON 備份到你的電腦，請妥善保存。為避免誤刪，請輸入專案名稱（或簡稱「${pname(p)}」）確認：
+        <input aria-label="輸入專案名稱確認刪除" style=${{width: '100%', marginTop: '6px'}} placeholder=${pname(p)} value=${typed} onChange=${e => setTyped(e.target.value)} /></div>`}
     ${online && html`<label className="f" style=${{margin: '8px 0'}}>操作人（記錄在封存檔與作業紀錄）<input value=${actor} onChange=${e => setActor(e.target.value)} placeholder="你的姓名" /></label>`}
     <div className="row">
       <button className="b d" disabled=${busy || !nameOk} onClick=${() => go(false)}>${inCloud ? '只刪除本機（保留雲端備份）' : online ? '刪除本機專案' : '下載備份並刪除'}</button>
       ${inCloud && html`<button className="b d" disabled=${busy} onClick=${() => go(true)}>本機及雲端都刪除</button>`}
       <button className="b" disabled=${busy} onClick=${onClose}>取消</button></div>
-    ${err && html`<div className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}</${Modal}>`;
+    ${err && html`<div role="status" className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}</${Modal}>`;
 }
 function ArchiveAdmin({onClose}) {
   const [code, setCode] = useState(() => sessionStorage.getItem('ss.admin') || ''), [inp, setInp] = useState(''), [tab, setTab] = useState('arc');
@@ -2614,7 +2625,7 @@ function ArchiveAdmin({onClose}) {
   const t = v => v ? new Date(v).toLocaleString('zh-TW', {hour12: false}) : '';
   return html`<${Modal} title="封存管理（管理員）" onClose=${onClose}>
     ${!code ? html`<div className="mute">輸入管理員碼後，可檢視、還原、刪除封存檔，並查看作業紀錄。管理員碼只在這個分頁有效，關閉瀏覽器後需重新輸入。</div>
-      <div className="row" style=${{marginTop: '8px'}}><input type="password" placeholder="管理員碼" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) load(inp.trim()); }} />
+      <div className="row" style=${{marginTop: '8px'}}><input type="password" placeholder="管理員碼" aria-label="管理員碼" autoComplete="current-password" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) load(inp.trim()); }} />
         <button className="b p" disabled=${busy || !inp.trim()} onClick=${() => load(inp.trim())}>${busy ? '驗證中…' : '確定'}</button></div>`
     : html`<div className="row" style=${{justifyContent: 'space-between', marginBottom: '6px'}}>
         <span className="row"><button className=${'b' + (tab === 'arc' ? ' p' : '')} onClick=${() => setTab('arc')}>封存檔（${arcs?.length ?? 0}）</button><button className=${'b' + (tab === 'log' ? ' p' : '')} onClick=${() => setTab('log')}>作業紀錄</button></span>
@@ -2638,9 +2649,9 @@ function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onP
   const run = async fn => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e.message); } setBusy(false); };
   const rows = [...new Map([...projects.map(x => [x.id, 1]), ...remote.map(r => [r.id, 1])]).keys()].map(id => ({id, local: projects.find(x => x.id === id), remote: remote.find(r => r.id === id)}));
   return html`<${Modal} title="雲端備份同步" onClose=${onClose}>
-    ${!Cloud.ok ? html`<div className="msg warn">無法載入雲端元件，請確認網路後重新整理。</div>`
+    ${!Cloud.ok ? html`<div role="status" className="msg warn">無法載入雲端元件，請確認網路後重新整理。</div>`
     : !code ? html`<div className="mute">輸入公司存取碼後，可把專案備份到雲端、在其他電腦下載；已上傳的專案之後儲存會自動備份。存取碼只需輸入一次，會記在這台電腦的瀏覽器。</div>
-      <div className="row" style=${{marginTop: '8px'}}><input placeholder="公司存取碼" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) run(() => onCode(inp)); }} />
+      <div className="row" style=${{marginTop: '8px'}}><input placeholder="公司存取碼" aria-label="公司存取碼" autoComplete="current-password" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) run(() => onCode(inp)); }} />
         <button className="b p" disabled=${busy || !inp.trim()} onClick=${() => run(() => onCode(inp))}>${busy ? '驗證中…' : '確定'}</button></div>`
     : html`<div className="row" style=${{justifyContent: 'space-between'}}><span className="mute">已連線到公司雲端</span>
         <span className="row"><button className="b" disabled=${busy} onClick=${() => run(onRefresh)}>重新整理</button><button className="b" onClick=${() => setAdm(true)}>封存管理（管理員）</button><button className="b" onClick=${() => { Cloud.setCode(''); onCode(''); }}>清除存取碼</button></span></div>
@@ -2653,7 +2664,7 @@ function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onP
             ${r && !local && html`<button className="b p" disabled=${dis} onClick=${() => run(() => onPull(id, false))}>下載到本機</button>`}
             ${r && local && html`<button className="b" disabled=${dis} onClick=${() => run(() => onPull(id, true))}>下載雲端版</button> <button className="b" disabled=${dis} onClick=${() => run(() => onPush(local, true))}>以本機覆蓋雲端</button>`}</td></tr>`; })}</tbody></table></div>`
         : html`<div className="empty">尚無專案</div>`}`}
-    ${err && html`<div className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}${adm && html`<${ArchiveAdmin} onClose=${() => setAdm(false)} />`}</${Modal}>`;
+    ${err && html`<div role="status" className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}${adm && html`<${ArchiveAdmin} onClose=${() => setAdm(false)} />`}</${Modal}>`;
 }
 
 function App() {
@@ -2701,7 +2712,7 @@ function App() {
       <div className="hbtn"><button className="b" onClick=${create}>＋ 新增</button>
       <button className="b" onClick=${() => setDrv(true)}>☁ 雲端導入</button>
       <button className="b" onClick=${() => { setCloudOpen(true); refresh().catch(console.error); }} title=${cc ? '已連線公司雲端' : '輸入公司存取碼'}>⇅ 雲端同步${p && cc && syncSt[p.id] ? '（' + SYNC_LABEL[syncSt[p.id]].replace(/（.*/, '') + '）' : ''}</button></div>
-      <select value=${cur || ''} onChange=${e => setCur(e.target.value)}>${!projects.length && html`<option value="">（尚無專案）</option>`}${[...projects].sort((a, b) => seqCmp(a.info.name, b.info.name)).map(x => html`<option key=${x.id} value=${x.id} title=${x.info.name}>${pname(x)}</option>`)}</select></header>
+      <select value=${cur || ''} onChange=${e => setCur(e.target.value)} aria-label="選擇專案">${!projects.length && html`<option value="">（尚無專案）</option>`}${[...projects].sort((a, b) => seqCmp(a.info.name, b.info.name)).map(x => html`<option key=${x.id} value=${x.id} title=${x.info.name}>${pname(x)}</option>`)}</select></header>
     ${delAsk && p && html`<${DelModal} p=${p} online=${!!cc} inCloud=${!!cc && remote.some(r => r.id === p.id)} onDel=${doDel} onClose=${() => setDelAsk(false)} />`}
     ${cloudOpen && html`<${CloudModal} code=${cc} projects=${projects} remote=${remote} st=${syncSt} onClose=${() => setCloudOpen(false)} onRefresh=${refresh} onPull=${pullCloud} onPush=${pushCloud} onCode=${setCode} />`}
     ${drv && html`<${DriveImport} auto=${(() => { const a = sessionStorage.getItem('ss.gimport') === '1'; sessionStorage.removeItem('ss.gimport'); return a; })()} existing=${projects} onCreate=${addProject} onReplace=${replaceProject} onClose=${() => setDrv(false)} />`}
