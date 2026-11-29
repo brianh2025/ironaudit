@@ -1522,7 +1522,27 @@ function schedFromLogs(prog, base, start) {
 const KINDS = [['all', '整合活頁簿'], ['items', '契約價目表'], ['schedule', '預定進度表'], ['logs', '施工日誌'], ['std', '材料檢驗標準'], ['doc', '文管編碼表'], ['tpl', '表單範本'], ['', '略過']], KIND_ORDER = KINDS.map(k => k[0]);
 const guessKind = n => /編碼/.test(n) ? 'doc' : /檢驗標準|品質標準|標準表/.test(n) && /\.pdf$/i.test(n) ? 'std' : /進度/.test(n) ? 'schedule' : /日誌|日報/.test(n) ? 'logs'
   : /價目|預算|詳細表|標單/.test(n) ? 'items' : /範本|紀錄表|檢查表|申請單|表單|督導|查核/.test(n) || /\.docx$/i.test(n) ? 'tpl' : /\.xls[xm]?$/i.test(n) ? 'all' : /\.pdf$/i.test(n) ? 'items' : '';
-function ImportTab({p, update}) {
+const addDocs = (q, fl) => [...q, ...[...fl].filter(f => !q.some(x => x.f.name === f.name)).map(f => ({f, kind: guessKind(f.name)}))];
+/* 建案文件待解析清單：檔名＋自動判斷的類型（可改）；資料匯入頁與新增專案視窗共用 */
+const DocQueue = ({queue, setQueue}) => queue.length > 0 && html`<div className="tw" style=${{marginTop: '8px'}}><table><thead><tr><th>檔案</th><th>類型</th><th style=${{width: '1%'}}></th></tr></thead><tbody>
+  ${queue.map((x, i) => html`<tr key=${x.f.name}><td>${x.f.name}</td>
+    <td><select aria-label=${'文件類型 ' + x.f.name} value=${x.kind} onChange=${e => { const v = e.target.value; setQueue(q => q.map((y, j) => j === i ? {...y, kind: v} : y)); }}>${KINDS.map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}</select></td>
+    <td className="nw"><button type="button" className="b s" onClick=${() => setQueue(q => q.filter((_, j) => j !== i))}>移除</button></td></tr>`)}</tbody></table></div>`;
+const DOC_ACCEPT = '.xlsx,.xlsm,.xls,.pdf,.docx';
+/* 新增專案：名稱＋建案文件一次完成；建立後直接解析並開啟匯入預覽 */
+function NewProjectModal({onCreate, onClose}) {
+  const [name, setName] = useState(''), [queue, setQueue] = useState([]), n = queue.filter(x => x.kind).length;
+  return html`<${Modal} title="新增專案" onClose=${onClose}>
+    <form onSubmit=${e => { e.preventDefault(); if (name.trim() || n) onCreate(name.trim(), queue); }} onDragOver=${e => e.preventDefault()} onDrop=${e => { e.preventDefault(); setQueue(q => addDocs(q, e.dataTransfer.files)); }}>
+      <label className="mute" style=${{display: 'block'}}>工程名稱<input value=${name} onChange=${e => setName(e.target.value)} placeholder=${n ? '留空則從文件讀取' : ''} style=${{display: 'block', width: '100%', marginTop: '4px'}} /></label>
+      <h3>建案文件</h3>
+      <div className="mute">契約、進度表、日誌、檢驗標準、編碼表、範本，可一次全選，自動分類。</div>
+      <label className="b" style=${{marginTop: '6px'}}>＋ 選取文件<input type="file" hidden multiple accept=${DOC_ACCEPT} onChange=${e => { setQueue(q => addDocs(q, e.target.files)); e.target.value = ''; }} /></label>
+      <${DocQueue} queue=${queue} setQueue=${setQueue} />
+      <div className="row" style=${{justifyContent: 'flex-end', marginTop: '12px'}}><button className="b p" disabled=${!name.trim() && !n}>${n ? `建立並匯入（${n}）` : '建立'}</button></div>
+    </form></${Modal}>`;
+}
+function ImportTab({p, update, seed, clearSeed}) {
   const [res, setRes] = useState(null), [busy, setBusy] = useState(''), [paste, setPaste] = useState('');
   const PICK0 = {info: true, items: true, schedule: true, logs: true, records: true, std: true, doc: true, tpl: true};
   const [pick, setPick] = useState(PICK0);
@@ -1587,7 +1607,8 @@ function ImportTab({p, update}) {
   const F = (mode, label, desc, multi, short) => html`<div className="card"><h2>${label}</h2><div className="mute">${short}</div><details className="mute" style=${{margin: '4px 0 8px'}}><summary>格式說明</summary>${desc}</details>
     <input type="file" accept=${mode === 'all' ? '.xlsx,.xlsm,.xls' : '.xlsx,.xlsm,.xls,.pdf'} multiple=${!!multi} onChange=${e => { run([...e.target.files].map(f => [mode, f])); e.target.value = ''; }} /></div>`;
   const ld = res?.logs ? Object.keys(res.logs.logs).sort() : [];
-  const add = fl => { const fs = [...fl]; setQueue(q => [...q, ...fs.filter(f => !q.some(x => x.f.name === f.name)).map(f => ({f, kind: guessKind(f.name)}))]); };
+  const add = fl => setQueue(q => addDocs(q, fl));
+  useEffect(() => { if (seed?.length) { clearSeed(); run(seed.map(x => [x.kind, x.f])); } }, []); // 新增專案視窗帶入的文件
   const tplN = (p.formTemplates || []).filter(t => t.tables || t.page).length, have = [['契約', p.items.length], ['進度', p.schedule.length], ['日誌', Object.keys(p.logs).length], ['檢驗標準', p.testStandard?.rows?.length], ['文管編碼', p.docCodes?.length], ['範本', tplN]];
   const any = r => r.items || r.schedule || r.logs || r.records || r.std || r.doc || r.tpls;
   return html`<div>
@@ -1595,12 +1616,9 @@ function ImportTab({p, update}) {
       <h2>建案文件上傳</h2>
       <div className="mute">一次選取或拖入全部文件，自動分類，確認後一併匯入。</div>
       <div className="row" style=${{margin: '6px 0'}}>${have.map(([l, n]) => html`<span key=${l} className=${n ? 'tag ok' : 'tag'}>${l} ${n ? '✓' : '未上傳'}</span>`)}</div>
-      <label className="b p">＋ 選取文件<input type="file" hidden multiple accept=".xlsx,.xlsm,.xls,.pdf,.docx" onChange=${e => { add(e.target.files); e.target.value = ''; }} /></label>
-      ${queue.length > 0 && html`<div className="tw" style=${{marginTop: '8px'}}><table><thead><tr><th>檔案</th><th>類型</th><th style=${{width: '1%'}}></th></tr></thead><tbody>
-        ${queue.map((x, i) => html`<tr key=${x.f.name}><td>${x.f.name}</td>
-          <td><select aria-label=${'文件類型 ' + x.f.name} value=${x.kind} onChange=${e => { const v = e.target.value; setQueue(q => q.map((y, j) => j === i ? {...y, kind: v} : y)); }}>${KINDS.map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}</select></td>
-          <td><button className="b s" onClick=${() => setQueue(q => q.filter((_, j) => j !== i))}>移除</button></td></tr>`)}</tbody></table></div>
-        <div className="row" style=${{justifyContent: 'flex-end', marginTop: '8px'}}><button className="b" onClick=${() => setQueue([])}>清空</button>
+      <label className="b p">＋ 選取文件<input type="file" hidden multiple accept=${DOC_ACCEPT} onChange=${e => { add(e.target.files); e.target.value = ''; }} /></label>
+      <${DocQueue} queue=${queue} setQueue=${setQueue} />
+      ${queue.length > 0 && html`<div className="row" style=${{justifyContent: 'flex-end', marginTop: '8px'}}><button className="b" onClick=${() => setQueue([])}>清空</button>
           <button className="b p" disabled=${!!busy || !queue.some(x => x.kind)} onClick=${() => run(queue.map(x => [x.kind, x.f]))}>解析（${queue.filter(x => x.kind).length}）</button></div>`}
     </div>
     <details className="card"><summary><b>個別上傳</b></summary>
@@ -2814,7 +2832,8 @@ function App() {
     clearTimeout(saveT.current[n.id]); saveT.current[n.id] = setTimeout(() => persist(n), 400); return n; }));
   useEffect(() => { if (cur) localStorage.setItem('ss.cur', cur); }, [cur]);
   const C = useMemo(() => p ? calc(p) : null, [p]);
-  const create = async () => { const name = prompt('專案（工程）名稱：'); if (!name) return; const n = newProject(name); await Store.put(n); setProjects(ps => [...ps, n]); setCur(n.id); setTab('import'); };
+  const [newOpen, setNewOpen] = useState(false), [seed, setSeed] = useState(null), create = () => setNewOpen(true);
+  const doCreate = async (name, docs) => { const n = newProject(name || undefined); await Store.put(n); setProjects(ps => [...ps, n]); setCur(n.id); setSeed(docs.filter(x => x.kind)); setTab('import'); setNewOpen(false); };
   const [delAsk, setDelAsk] = useState(false), [trash, setTrash] = useState([]), [trashOpen, setTrashOpen] = useState(false);
   const loadTrash = () => Trash.list().then(setTrash).catch(console.error);
   useEffect(() => { loadTrash(); }, []);
@@ -2844,6 +2863,7 @@ function App() {
       ${trash.length > 0 && html`<button className="b" onClick=${() => { loadTrash(); setTrashOpen(true); }} title=${`本機刪除的專案，${TRASH_DAYS} 天內可復原`}>🗑 最近刪除（${trash.length}）</button>`}</div>
       <select value=${cur || ''} onChange=${e => setCur(e.target.value)} aria-label="選擇專案">${!projects.length && html`<option value="">（尚無專案）</option>`}${[...projects].sort((a, b) => seqCmp(a.info.name, b.info.name)).map(x => html`<option key=${x.id} value=${x.id} title=${x.info.name}>${pname(x)}</option>`)}</select></header>
     ${delAsk && p && html`<${DelModal} p=${p} online=${!!me?.role} inCloud=${!!me?.role && remote.some(r => r.id === p.id)} onDel=${doDel} onClose=${() => setDelAsk(false)} />`}
+    ${newOpen && html`<${NewProjectModal} onCreate=${doCreate} onClose=${() => setNewOpen(false)} />`}
     ${trashOpen && html`<${TrashModal} list=${trash} onRestore=${trashRestore} onPurge=${trashPurge} onClose=${() => setTrashOpen(false)} />`}
     ${cloudOpen && html`<${CloudModal} me=${me} projects=${projects} remote=${remote} st=${syncSt} onClose=${() => setCloudOpen(false)} onRefresh=${refresh} onPull=${pullCloud} onPush=${pushCloud} onLogout=${logout} />`}
     ${drv && html`<${DriveImport} auto=${(() => { const a = sessionStorage.getItem('ss.gimport') === '1'; sessionStorage.removeItem('ss.gimport'); return a; })()} existing=${projects} onCreate=${addProject} onReplace=${replaceProject} onClose=${() => setDrv(false)} />`}
@@ -2851,7 +2871,7 @@ function App() {
       ${(GROUPS.find(([, ks]) => ks.includes(tab))?.[1] || []).length > 1 && html`<div className="subnav">${GROUPS.find(([, ks]) => ks.includes(tab))[1].map(k => html`<button key=${k} className=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${TABS.find(t => t[0] === k)[1]}</button>`)}</div>`}
       <main>
         ${tab === 'home' && html`<${Dashboard} ...${props} go=${setTab} />`}
-        ${tab === 'import' && html`<${ImportTab} ...${props} />`}
+        ${tab === 'import' && html`<${ImportTab} ...${props} key=${p.id} seed=${seed} clearSeed=${() => setSeed(null)} />`}
         ${tab === 'items' && html`<${ContractTab} ...${props} />`}
         ${tab === 'log' && html`<${LogTab} ...${props} />`}
         ${tab === 'insp' && html`<${InspectionTab} ...${props} preset=${preset} clearPreset=${() => setPreset(null)} onPrint=${ids => { setPick(ids); setTab('print'); }} />`}
@@ -2867,7 +2887,7 @@ function App() {
         ${tab === 'audit' && html`<${AuditTab} ...${props} quick=${quick} printMissing=${ids => { setPick(ids); setTab('print'); }} />`}
         ${tab === 'set' && html`<${SettingsTab} ...${props} onDelete=${del} onRestore=${restore} />`}
       </main>`
-    : html`<main><div className="card empty"><h2>歡迎使用 Ironaudit 智慧監造報表</h2><p>建立專案後，到「資料匯入」匯入資料。</p>
+    : html`<main><div className="card empty"><h2>歡迎使用 Ironaudit 智慧監造報表</h2><p>新增專案時一併上傳建案文件，自動分類匯入。</p>
         <div className="row" style=${{justifyContent: 'center'}}><button className="b p" onClick=${create}>＋ 新增專案</button>
         <label className="b" style=${{cursor: 'pointer'}}>從 JSON 備份還原<input type="file" accept=".json" style=${{display: 'none'}} onChange=${async e => { const f = e.target.files[0]; if (f) restore(JSON.parse(await f.text())); }} /></label></div></div></main>`}
   </div>`;
