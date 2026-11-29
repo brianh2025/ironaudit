@@ -13,7 +13,7 @@ body{margin:0;font-family:"Inter","Microsoft JhengHei","PingFang TC","Noto Sans 
 header{background:#1B2632;color:#fff;padding:6px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 header h1{font-size:18px;margin:0;flex:1 1 auto;min-width:0}
 header select{flex:1 1 100%;max-width:none;min-width:0;order:3}
-.hbtn{display:flex;gap:6px;flex:0 0 auto;order:2}
+.hbtn{display:flex;gap:6px;flex:0 1 auto;flex-wrap:wrap;max-width:100%;order:2}
 header .hbtn button.b{white-space:nowrap;padding:4px 12px;font-size:13px;font-weight:500;border-radius:999px;background:rgba(255,255,255,.06);color:#e8edf2;border:1px solid rgba(255,255,255,.2);box-shadow:none}
 header .hbtn button.b:hover{background:rgba(255,255,255,.14)}
 header .hbtn button.b:first-child{color:#ffb27a;border-color:rgba(242,107,29,.7);background:rgba(242,107,29,.12)}
@@ -197,6 +197,25 @@ const Store = (() => {
     put: doc => tx('readwrite', s => s.put(doc)),
     del: id => tx('readwrite', s => s.delete(id)),
   };
+})();
+/* 本機最近刪除：刪除的專案先移到這裡，保留 TRASH_DAYS 天可復原（獨立資料庫，不動到專案資料庫的版本） */
+const TRASH_DAYS = 30;
+const Trash = (() => {
+  let dbp;
+  const db = () => dbp || (dbp = new Promise((res, rej) => {
+    const q = indexedDB.open('smart-supervision-trash', 1);
+    q.onupgradeneeded = () => q.result.createObjectStore('trash', {keyPath: 'id'});
+    q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error);
+  }));
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('trash', mode); const r = fn(t.objectStore('trash')); t.oncomplete = () => res(r && r.result); t.onerror = () => rej(t.error); }); };
+  const T = {
+    put: doc => tx('readwrite', s => s.put({id: doc.id, name: doc.info?.name || '', deletedAt: new Date().toISOString(), doc})),
+    del: id => tx('readwrite', s => s.delete(id)),
+    /* 列出時順便清掉超過保留天數的 */
+    list: async () => { const l = await tx('readonly', s => s.getAll()), lim = Date.now() - TRASH_DAYS * 864e5, old = l.filter(x => Date.parse(x.deletedAt) < lim);
+      for (const x of old) await T.del(x.id); return l.filter(x => !old.includes(x)).sort((a, b) => b.deletedAt.localeCompare(a.deletedAt)); },
+  };
+  return T;
 })();
 
 /* ================= 雲端備份同步（公司通用版）：Supabase＋公司存取碼（不需帳號登入），每專案一列（整份 JSON），以版本號防覆蓋 =================
@@ -2606,7 +2625,7 @@ function DelModal({p, online, inCloud, onDel, onClose}) {
       if (!online) downloadBlob(new Blob([JSON.stringify(p, null, 1)], {type: 'application/json'}), `${p.info.name || '專案'}_刪除前備份_${todayISO().replace(/-/g, '')}.json`);
       await onDel(c, actor.trim() || '未具名'); } catch (e) { setErr(e.message); setBusy(false); } };
   return html`<${Modal} title=${`刪除專案「${pname(p)}」`} onClose=${onClose}>
-    <div className="mute" style=${{marginBottom: '8px'}}>本機的匯入資料與填報紀錄都會刪除。</div>
+    <div className="mute" style=${{marginBottom: '8px'}}>本機專案會移到「最近刪除」，${TRASH_DAYS} 天內可在這台電腦復原，之後自動清除。</div>
     ${online ? html`<div role="status" className="msg ok">保險：刪除前會自動把本機這份資料封存到公司雲端（封存失敗就不刪除），誤刪時可請管理員從封存檔還原。${inCloud ? '這個專案在雲端也有備份，請選擇要不要一起刪除；雲端備份刪除前同樣會先封存。' : ''}</div>`
       : html`<div role="status" className="msg warn">未連線公司雲端，無法自動封存。按下刪除時會先下載一份 JSON 備份到你的電腦，請妥善保存。為避免誤刪，請輸入專案名稱（或簡稱「${pname(p)}」）確認：
         <input aria-label="輸入專案名稱確認刪除" style=${{width: '100%', marginTop: '6px'}} placeholder=${pname(p)} value=${typed} onChange=${e => setTyped(e.target.value)} /></div>`}
@@ -2615,6 +2634,19 @@ function DelModal({p, online, inCloud, onDel, onClose}) {
       <button className="b d" disabled=${busy || !nameOk} onClick=${() => go(false)}>${inCloud ? '只刪除本機（保留雲端備份）' : online ? '刪除本機專案' : '下載備份並刪除'}</button>
       ${inCloud && html`<button className="b d" disabled=${busy} onClick=${() => go(true)}>本機及雲端都刪除</button>`}
       <button className="b" disabled=${busy} onClick=${onClose}>取消</button></div>
+    ${err && html`<div role="status" className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}</${Modal}>`;
+}
+/* 本機最近刪除：復原或永久刪除 */
+function TrashModal({list, onRestore, onPurge, onClose}) {
+  const [busy, setBusy] = useState(false), [err, setErr] = useState('');
+  const t = v => new Date(v).toLocaleString('zh-TW', {hour12: false});
+  const run = async fn => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e.message); } setBusy(false); };
+  return html`<${Modal} title="最近刪除（本機）" onClose=${onClose}>
+    <div className="mute" style=${{marginBottom: '8px'}}>在這台電腦刪除的專案保留 ${TRASH_DAYS} 天，期間可以復原；超過 ${TRASH_DAYS} 天自動清除。雲端封存檔請由管理員在「雲端同步」的封存管理處理。</div>
+    ${list.length ? list.map(x => html`<div key=${x.id} style=${{borderTop: '1px solid var(--line)', padding: '8px 0'}}>
+      <b>${x.name}</b><div className="mute">刪除於 ${t(x.deletedAt)}，${t(Date.parse(x.deletedAt) + TRASH_DAYS * 864e5).split(' ')[0]} 自動清除</div>
+      <div className="row" style=${{marginTop: '6px'}}><button className="b" disabled=${busy} onClick=${() => run(() => onRestore(x))}>復原</button><button className="b d" disabled=${busy} onClick=${() => { if (confirm(`永久刪除「${x.name}」？刪除後這台電腦無法再復原。`)) run(() => onPurge(x)); }}>永久刪除</button></div></div>`)
+    : html`<div className="empty">沒有最近刪除的專案</div>`}
     ${err && html`<div role="status" className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}</${Modal}>`;
 }
 function ArchiveAdmin({onClose}) {
@@ -2702,13 +2734,19 @@ function App() {
   useEffect(() => { if (cur) localStorage.setItem('ss.cur', cur); }, [cur]);
   const C = useMemo(() => p ? calc(p) : null, [p]);
   const create = async () => { const name = prompt('專案（工程）名稱：'); if (!name) return; const n = newProject(name); await Store.put(n); setProjects(ps => [...ps, n]); setCur(n.id); setTab('import'); };
-  const [delAsk, setDelAsk] = useState(false);
+  const [delAsk, setDelAsk] = useState(false), [trash, setTrash] = useState([]), [trashOpen, setTrashOpen] = useState(false);
+  const loadTrash = () => Trash.list().then(setTrash).catch(console.error);
+  useEffect(() => { loadTrash(); }, []);
   const del = () => { refresh().catch(() => {}); setDelAsk(true); };
   /* 保險機制：有連公司雲端→刪除前先把本機這份封存到雲端（失敗就不刪）；沒連雲端→由刪除視窗先下載 JSON 備份 */
   const doDel = async (cloudToo, actor) => {
     if (cc) await Cloud.archive(p, cloudToo ? '刪除本機及雲端前備份（本機版本）' : '刪除本機前備份', actor);
     if (cloudToo) { const r = await Cloud.remove(p.id, actor); if (!r.ok) throw new Error('雲端找不到這個專案的備份'); Cloud.setV(p.id, undefined); Cloud.blocked.delete(p.id); }
-    await Store.del(p.id); const rest = projects.filter(x => x.id !== p.id); setProjects(rest); setCur(rest[0]?.id || null); setTab('home'); setDelAsk(false); if (cloudToo) refresh().catch(() => {}); };
+    await Trash.put(p); await Store.del(p.id); const rest = projects.filter(x => x.id !== p.id); setProjects(rest); setCur(rest[0]?.id || null); setTab('home'); setDelAsk(false); loadTrash(); if (cloudToo) refresh().catch(() => {}); };
+  const trashRestore = async x => { const n = x.doc, ex = projects.find(y => y.id === n.id);
+    if (ex && !confirm(`本機已有同編號專案「${ex.info.name}」，要以刪除前的版本覆蓋嗎？`)) return;
+    migrateProject(n); await Store.put(n); await Trash.del(x.id); setProjects(ps => ex ? ps.map(y => y.id === n.id ? n : y) : [...ps, n]); setCur(n.id); setTab('home'); setTrashOpen(false); await loadTrash(); };
+  const trashPurge = async x => { await Trash.del(x.id); await loadTrash(); };
   const restore = async doc => { if (!doc?.info || !doc.items) return alert('不是有效的專案備份檔'); const exist = projects.some(x => x.id === doc.id);
     if (exist && !confirm('已有相同專案，要以備份內容覆蓋嗎？')) return; const n = {...newProject(), ...doc, settings: {...newProject().settings, ...doc.settings}}; migrateProject(n); await Store.put(n);
     setProjects(ps => exist ? ps.map(x => x.id === n.id ? n : x) : [...ps, n]); setCur(n.id); alert('已還原：' + n.info.name); };
@@ -2721,9 +2759,11 @@ function App() {
     <header><h1 style=${{display: "flex", alignItems: "center", gap: "10px"}}><img src=${LOGO_DARK} alt="Ironaudit" style=${{height: "30px"}} /><span className="ver" style=${{fontSize: "13px", fontWeight: "normal", opacity: .75}}>智慧監造報表　v115.09.21-3</span></h1>
       <div className="hbtn"><button className="b" onClick=${create}>＋ 新增</button>
       <button className="b" onClick=${() => setDrv(true)}>☁ 雲端導入</button>
-      <button className="b" onClick=${() => { setCloudOpen(true); refresh().catch(console.error); }} title=${cc ? '已連線公司雲端' : '輸入公司存取碼'}>⇅ 雲端同步${p && cc && syncSt[p.id] ? '（' + SYNC_LABEL[syncSt[p.id]].replace(/（.*/, '') + '）' : ''}</button></div>
+      <button className="b" onClick=${() => { setCloudOpen(true); refresh().catch(console.error); }} title=${cc ? '已連線公司雲端' : '輸入公司存取碼'}>⇅ 雲端同步${p && cc && syncSt[p.id] ? '（' + SYNC_LABEL[syncSt[p.id]].replace(/（.*/, '') + '）' : ''}</button>
+      ${trash.length > 0 && html`<button className="b" onClick=${() => { loadTrash(); setTrashOpen(true); }} title=${`本機刪除的專案，${TRASH_DAYS} 天內可復原`}>🗑 最近刪除（${trash.length}）</button>`}</div>
       <select value=${cur || ''} onChange=${e => setCur(e.target.value)} aria-label="選擇專案">${!projects.length && html`<option value="">（尚無專案）</option>`}${[...projects].sort((a, b) => seqCmp(a.info.name, b.info.name)).map(x => html`<option key=${x.id} value=${x.id} title=${x.info.name}>${pname(x)}</option>`)}</select></header>
     ${delAsk && p && html`<${DelModal} p=${p} online=${!!cc} inCloud=${!!cc && remote.some(r => r.id === p.id)} onDel=${doDel} onClose=${() => setDelAsk(false)} />`}
+    ${trashOpen && html`<${TrashModal} list=${trash} onRestore=${trashRestore} onPurge=${trashPurge} onClose=${() => setTrashOpen(false)} />`}
     ${cloudOpen && html`<${CloudModal} code=${cc} projects=${projects} remote=${remote} st=${syncSt} onClose=${() => setCloudOpen(false)} onRefresh=${refresh} onPull=${pullCloud} onPush=${pushCloud} onCode=${setCode} />`}
     ${drv && html`<${DriveImport} auto=${(() => { const a = sessionStorage.getItem('ss.gimport') === '1'; sessionStorage.removeItem('ss.gimport'); return a; })()} existing=${projects} onCreate=${addProject} onReplace=${replaceProject} onClose=${() => setDrv(false)} />`}
     ${p ? html`<nav>${GROUPS.map(([g, ks]) => html`<button key=${g} className=${ks.includes(tab) ? 'on' : ''} onClick=${() => setTab(ks[0])}>${g}</button>`)}</nav>

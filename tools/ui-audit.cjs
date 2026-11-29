@@ -114,6 +114,8 @@ function sourceChecks() {
       ['視窗-新增查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.click('main .card button:has-text("＋ 新增")'); }],
       ['視窗-編輯查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.locator('main tbody tr').first().click(); }],
       ['視窗-刪除專案', async () => { await pg.click('nav button:has-text("設定")'); await pg.click('button:has-text("刪除此專案")'); }],
+      ['視窗-最近刪除', async () => { await pg.evaluate(() => Trash.put({id: 'audit-trash', info: {name: '嵩-F-06-02-05-二崙鄉新庄子大排(新庄子段新庄子小段869地號旁)左岸復建工程（已刪除）'}}));
+        await pg.reload(); await pg.waitForSelector('nav button'); await pg.click('header button:has-text("最近刪除")'); }],
     ];
     for (const [name, open] of modals) { try { await open(); await pg.waitForSelector('.modal', {timeout: 3000}); await pg.waitForTimeout(300); await shot(name); } catch (e) { report[`${W}-${name}`] = [{rule: 0, msg: '無法開啟：' + e.message.split('\n')[0], text: ''}]; } await closeModals(); }
     await ctx.close();
