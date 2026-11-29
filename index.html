@@ -112,6 +112,7 @@ details.nm summary{cursor:pointer;list-style:none}details.nm summary::-webkit-de
 .grp{cursor:pointer;font-weight:600;color:var(--pri);padding:6px 8px;background:#eef1f4;border-radius:6px;margin-bottom:4px}
 @media(max-width:760px){td,th{overflow-wrap:break-word;padding:6px 5px}.tw table{font-size:12.5px}.tw{max-height:60vh}}
 input[type=file]{max-width:100%}
+.actbar{position:sticky;bottom:0;z-index:2;background:var(--card,#fff);border-top:1px solid var(--line);padding:8px 0;margin-top:8px;justify-content:flex-end}
 @media(max-width:760px){.card{overflow-x:auto}input,select,textarea{font-size:16px}button.b,label.b,.subnav button,nav button{min-height:32px}button.b.p,label.b.p{min-height:48px}}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -427,9 +428,19 @@ function matchItem(items, name, unit) {
   if (c.length > 1 && unit) { const u = c.filter(x => norm(x.unit) === norm(unit)); if (u.length) c = u; }
   return c[0] || null;
 }
+/* 施工日誌表頭的「預定進度(%)」：同格、右側幾格或下一列同欄的數字（百分比數值，12.34 = 12.34%） */
+const pctVal = t => { const m = String(t ?? '').match(/(-?\d+(?:\.\d+)?)\s*%?/); return m ? +m[1] : NaN; };
+function progFromRows(rows) {
+  for (let i = 0; i < rows.length; i++) for (let c = 0; c < rows[i].length; c++) { const t = clean(rows[i][c]); if (!/預定進度/.test(t)) continue;
+    let v = pctVal(t.replace(/^.*預定進度(\(%\)|（%）)?[:：]?/, ''));
+    for (let k = c + 1; !Number.isFinite(v) && k < Math.min(rows[i].length, c + 4); k++) { const x = clean(rows[i][k]); if (/進度/.test(x)) break; v = pctVal(x); }
+    if (!Number.isFinite(v) && rows[i + 1]) v = pctVal(rows[i + 1][c]);
+    if (Number.isFinite(v)) return v; }
+  return NaN;
+}
 const blankLog = () => ({wAm: '', wPm: '', summary: '', safety: '', tests: '', notify: '', notes: '', labor: {}, machines: {}, qty: {}});
 function parseLogs(wb, items) {
-  const logs = {}, unmatched = [], sources = [];
+  const logs = {}, unmatched = [], sources = [], prog = {};
   const L = d => logs[d] || (logs[d] = blankLog());
   const S = n => wb.Sheets[n] ? aoa(wb.Sheets[n]) : null;
   // (1) 本系統匯出之整合連動版
@@ -536,6 +547,7 @@ function parseLogs(wb, items) {
       for (let i = 0; i < r.length && hi < 0; i++) { const h = r[i].map(clean); const q = h.findIndex(x => /本日完成數量/.test(x)); if (q >= 0) { hi = i; qc = q; nc = h.findIndex(x => /施工項目|工程項目/.test(x)); uc = h.findIndex(x => x === '單位'); } }
       if (!d || hi < 0 || nc < 0) continue;
       const l = L(d); let n = 0;
+      const pv = progFromRows(XLSX.utils.sheet_to_json(wb.Sheets[sn], {header: 1, raw: false, defval: ''}).slice(0, Math.min(hi, 15))); if (Number.isFinite(pv)) prog[d] = pv;
       for (let i = hi + 1; i < r.length; i++) { const nm = r[i][nc]; const q = num(r[i][qc]); if (!nm) { if (n) break; else continue; }
         if (/材料名稱|工別|二、|三、/.test(clean(nm))) break;
         if (!Number.isFinite(q) || q === 0) continue; const it = matchItem(items, nm, uc >= 0 ? r[i][uc] : ''); if (it) { l.qty[it.code] = (l.qty[it.code] || 0) + q; n++; } else unmatched.push({name: String(nm), unit: uc >= 0 ? clean(r[i][uc]) : '', date: d, q}); }
@@ -543,7 +555,7 @@ function parseLogs(wb, items) {
       sources.push(`${sn}：${roc(d)} ${n} 項`);
     }
   }
-  return {logs, unmatched, sources};
+  return {logs, unmatched, sources, prog};
 }
 /* ================= 施工日誌 PDF 匯入 =================
    以 pdf.js 讀取文字與座標，依 y 座標組成行、依表頭 x 位置判定欄位。
@@ -575,7 +587,7 @@ const ROCDATE = /(\d{2,4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/;
 async function parsePdfLogs(file, items) {
   const lib = await loadPdfjs();
   const doc = await lib.getDocument({data: await file.arrayBuffer()}).promise;
-  const logs = {}, unmatched = [], sources = [], info = {}; let cur = null, noText = 0;
+  const logs = {}, unmatched = [], sources = [], info = {}, prog = {}; let cur = null, noText = 0;
   const days = {}; // date → {q2:{}, q1:{}, has2}
   let lastTbl = null; // 前一頁的數量表欄位位置（供無表頭的續頁沿用）
   for (let pn = 1; pn <= doc.numPages; pn++) {
@@ -585,6 +597,7 @@ async function parsePdfLogs(file, items) {
     for (const l of lines) if (/填表日期|日期/.test(l.text)) { const m = l.text.replace(/填表日期[:：]?/, '').match(ROCDATE); if (m) { cur = parseAnyDate(`${m[1]}/${m[2]}/${m[3]}`); break; } }
     infoFromRows(lines.slice(0, 15).map(l => l.c.map(c => c.t)), info); // 表頭工程資料
     if (!cur) continue;
+    if (!(cur in prog)) { const pv = progFromRows(lines.slice(0, 15).map(l => l.c.map(c => c.t))); if (Number.isFinite(pv)) prog[cur] = pv; }
     const D = days[cur] || (days[cur] = {q1: {}, q2: {}, has2: false, pages: []}); D.pages.push(pn);
     const lg = logs[cur] || (logs[cur] = blankLog());
     for (const l of lines) { const a = l.text.match(/上午[:：]?\s*([^\s下填]+)/), b = l.text.match(/下午[:：]?\s*([^\s填]+)/); if (a && !lg.wAm) lg.wAm = a[1]; if (b && !lg.wPm) lg.wPm = b[1]; }
@@ -652,7 +665,7 @@ async function parsePdfLogs(file, items) {
   }
   for (const [d, D] of Object.entries(days)) { logs[d].qty = D.has2 ? D.q2 : D.q1; sources.push(`${roc(d)}（第 ${D.pages.join('、')} 頁）${Object.keys(logs[d].qty).length} 項${D.has2 ? '，依第二聯' : ''}`); }
   if (noText) sources.push(`有 ${noText} 頁無文字層（掃描影像），無法讀取，需先以 OCR 轉成文字型 PDF`);
-  return {logs, unmatched, sources, info};
+  return {logs, unmatched, sources, info, prog};
 }
 function pdfMatch(items, name, unit, price) {
   const n = norm(name); if (n.length < 2) return null;
@@ -1433,7 +1446,7 @@ function Dashboard({p, C, go}) {
         <span>工期<b>${roc(p.info.startDate)}～${roc(di.end)}</b></span>
         <span>契約金額<b>${money(+p.info.amount)} 元</b></span></div>
     </div>
-    ${!p.items.length && html`<div role="status" className="msg warn">尚未匯入契約詳細價目表，請先到「資料匯入」。</div>`}
+    ${!p.items.length && html`<div role="status" className="msg warn row" style=${{justifyContent: 'space-between'}}>尚未上傳建案文件<button className="b p" onClick=${() => go('import')}>前往上傳</button></div>`}
     <div className="meta">
       <div><div className="l">資料截至</div><div className="v">${roc(d)}（${wkday(d)}）</div></div>
       <div><div className="l">工期 已用／剩餘</div><div className=${'v ' + (di.left < 0 ? 'bad' : '')}>${di.used}／${di.left} 天</div></div>
@@ -1460,38 +1473,58 @@ function Dashboard({p, C, go}) {
 
 /* ================= 資料匯入 ================= */
 const INFO_LABEL = {name: '工程名稱', contractNo: '契約編號', owner: '主辦機關', supervisor: '監造單位', contractor: '承攬廠商', startDate: '開工日期', duration: '契約工期', amount: '契約金額', extendDays: '展延天數', location: '施工地點'};
+/* 預定進度改以施工日誌表頭為準（日誌最後一天之後沿用預定進度表），並稽核：超出 0～100%、倒退、單日跳升超過 5%、與預定進度表差 0.5% 以上 */
+function schedFromLogs(prog, base, start) {
+  const ds = Object.keys(prog).sort(), pts = ds.map(date => ({date, cum: r4(prog[date] / 100)})), last = ds.at(-1), audit = [], ref = {info: {startDate: [start, base?.[0]?.date].filter(Boolean).sort()[0]}, schedule: base || []}; // 新專案預設開工日為建立當天，晚於進度表起點時以進度表為準
+  pts.forEach((x, i) => { const v = x.cum, pv = pts[i - 1]?.cum;
+    if (v < 0 || v > 1) audit.push({date: x.date, msg: `${pct(v)} 超出 0～100%`});
+    else if (i && v < pv) audit.push({date: x.date, msg: `由 ${pct(pv)} 倒退為 ${pct(v)}`});
+    else if (i && v - pv > 0.05) audit.push({date: x.date, msg: `由 ${pct(pv)} 跳升為 ${pct(v)}`});
+    const sv = base?.length ? schedAt(ref, x.date) : NaN; if (Number.isFinite(sv) && Math.abs(sv - v) >= 0.005) audit.push({date: x.date, msg: `日誌 ${pct(v)}，預定進度表 ${pct(sv)}`}); });
+  const tail = (base || []).filter(x => x.date > last);
+  return {points: [...pts, ...tail], audit, how: `日誌 ${pts.length} 天${tail.length ? `＋進度表 ${tail.length} 點` : ''}`};
+}
+const KINDS = [['all', '整合活頁簿'], ['items', '契約價目表'], ['schedule', '預定進度表'], ['logs', '施工日誌'], ['std', '材料檢驗標準'], ['doc', '文管編碼表'], ['tpl', '表單範本'], ['', '略過']], KIND_ORDER = KINDS.map(k => k[0]);
+const guessKind = n => /編碼/.test(n) ? 'doc' : /檢驗標準|品質標準|標準表/.test(n) && /\.pdf$/i.test(n) ? 'std' : /進度/.test(n) ? 'schedule' : /日誌|日報/.test(n) ? 'logs'
+  : /價目|預算|詳細表|標單/.test(n) ? 'items' : /範本|紀錄表|檢查表|申請單|表單|督導|查核/.test(n) || /\.docx$/i.test(n) ? 'tpl' : /\.xls[xm]?$/i.test(n) ? 'all' : /\.pdf$/i.test(n) ? 'items' : '';
 function ImportTab({p, update}) {
   const [res, setRes] = useState(null), [busy, setBusy] = useState(''), [paste, setPaste] = useState('');
-  const [pick, setPick] = useState({info: true, items: true, schedule: true, logs: true, records: true});
-  const [amap, setAmap] = useState({});
-  const run = async (mode, files) => {
-    if (!files.length) return; setBusy('解析中…'); ALIAS = p.settings.alias || {};
+  const PICK0 = {info: true, items: true, schedule: true, logs: true, records: true, std: true, doc: true, tpl: true};
+  const [pick, setPick] = useState(PICK0);
+  const [amap, setAmap] = useState({}), [queue, setQueue] = useState([]), [sub, setSub] = useState(null); // queue：待解析的建案文件 [{f, kind}]；sub：預覽中開啟的範本／編碼表檢查
+  const one = async (mode, f, out) => {
+    if (mode === 'std') { out.std = {file: f.name, rows: await parseStandardPdf(f)}; return; }
+    if (mode === 'doc') { const rows = await tableRowsFromFile(f), entries = rows.length && buildDocEntries(rows); if (!entries) throw new Error('找不到「總類代碼」「細類代碼」欄位'); out.doc = {file: f.name, entries}; return; }
+    if (mode === 'tpl') { const cs = (await parseTemplateFile(f)).filter(c => c.group); if (!cs.length) throw new Error('辨識不出表單類別或沒有表格'); out.tpls = [...(out.tpls || []), ...cs]; return; }
+    if (/\.pdf$/i.test(f.name) && mode === 'items') { const c = await parsePdfContract(f); if (c) { out.items = c; out.info = {...c.info, ...out.info}; } return; }
+    if (/\.pdf$/i.test(f.name) && mode === 'schedule') { const s = await parsePdfSchedule(f, out.info?.startDate || p.info.startDate); if (s) out.schedule = s; return; }
+    if (/\.pdf$/i.test(f.name)) { // 施工日誌 PDF
+      const items = out.items?.items || p.items; if (!items.length) throw new Error('請先匯入契約詳細價目表，PDF 工項需對應契約項目');
+      const L = await parsePdfLogs(f, items); out.info = {...L.info, ...out.info}; if (!out.logs) out.logs = {logs: {}, unmatched: [], sources: []};
+      Object.assign(out.logs.logs, L.logs); out.logs.unmatched.push(...L.unmatched); out.logs.sources.push(...L.sources.map(s => `${f.name}｜${s}`)); out.prog = {...out.prog, ...L.prog}; return; }
+    const wb = await readWB(f);
+    const c0 = (mode === 'all' || mode === 'items') ? parseContract(wb) : null;
+    if (mode !== 'schedule') out.info = {...parseInfo(wb, c0?.name || out.info?.name || p.info.name), ...out.info};
+    if (c0) out.items = c0;
+    if (mode === 'all' || mode === 'schedule') { const s = parseSchedule(wb); if (s) out.schedule = s; }
+    if (mode === 'all' || mode === 'logs') {
+      const items = out.items?.items || p.items; const L = parseLogs(wb, items);
+      if (!out.logs) out.logs = {logs: {}, unmatched: [], sources: []};
+      Object.assign(out.logs.logs, L.logs); out.logs.unmatched.push(...L.unmatched); out.logs.sources.push(...L.sources.map(s => `${f.name}｜${s}`)); out.prog = {...out.prog, ...L.prog};
+      const R = parseRecords(wb, items, L.logs); if (R) { out.records = out.records || {inspections: [], supervisions: [], forms: [], flags: []}; for (const k in R) out.records[k].push(...R[k]); }
+    }
+  };
+  const run = async jobs => { // jobs：[[類型, 檔案]]，先契約後日誌，日誌才對得到工項
+    jobs = jobs.filter(([m]) => m).sort((a, b) => KIND_ORDER.indexOf(a[0]) - KIND_ORDER.indexOf(b[0])); if (!jobs.length) return; setBusy('解析中…'); ALIAS = p.settings.alias || {};
     try {
-      const out = {mode, files: [...files].map(f => f.name)};
-      for (const f of files) {
-        if (/\.pdf$/i.test(f.name) && mode === 'items') { const c = await parsePdfContract(f); if (c) { out.items = c; out.info = {...c.info, ...out.info}; } continue; }
-        if (/\.pdf$/i.test(f.name) && mode === 'schedule') { const s = await parsePdfSchedule(f, p.info.startDate); if (s) out.schedule = s; continue; }
-        if (/\.pdf$/i.test(f.name)) { // 施工日誌 PDF
-          const items = out.items?.items || p.items; if (!items.length) throw new Error('請先匯入契約詳細價目表，PDF 工項需對應契約項目');
-          const L = await parsePdfLogs(f, items); out.info = {...L.info, ...out.info}; if (!out.logs) out.logs = {logs: {}, unmatched: [], sources: []};
-          Object.assign(out.logs.logs, L.logs); out.logs.unmatched.push(...L.unmatched); out.logs.sources.push(...L.sources.map(s => `${f.name}｜${s}`)); continue; }
-        const wb = await readWB(f);
-        const c0 = (mode === 'all' || mode === 'items') ? parseContract(wb) : null;
-        if (mode !== 'schedule') out.info = {...parseInfo(wb, c0?.name || out.info?.name || p.info.name), ...out.info};
-        if (c0) out.items = c0;
-        if (mode === 'all' || mode === 'schedule') { const s = parseSchedule(wb); if (s) out.schedule = s; }
-        if (mode === 'all' || mode === 'logs') {
-          const items = out.items?.items || p.items; const L = parseLogs(wb, items);
-          if (!out.logs) out.logs = {logs: {}, unmatched: [], sources: []};
-          Object.assign(out.logs.logs, L.logs); out.logs.unmatched.push(...L.unmatched); out.logs.sources.push(...L.sources.map(s => `${f.name}｜${s}`));
-          const R = parseRecords(wb, items, L.logs); if (R) { out.records = out.records || {inspections: [], supervisions: [], forms: [], flags: []}; for (const k in R) out.records[k].push(...R[k]); }
-        }
-      }
+      const out = {files: jobs.map(([, f]) => f.name), bad: []};
+      for (const [mode, f] of jobs) { try { await one(mode, f, out); } catch (e) { out.bad.push(`${f.name}：${e.message}`); console.error(e); } }
       if (out.logs && !Object.keys(out.logs.logs).length) out.logs = null;
+      if (out.prog && Object.keys(out.prog).length) { const r = schedFromLogs(out.prog, out.schedule?.points || p.schedule, out.info?.startDate || p.info.startDate); out.schedule = {sheet: '施工日誌', how: r.how, points: r.points}; out.schedAudit = r.audit; }
       if (out.logs) { const items = (out.items?.items || p.items).filter(x => x.kind === 'normal'), m = {};
         for (const u of out.logs.unmatched) { const k = norm(u.name); if (!m[k]) m[k] = suggestItem(items, u.name, u.unit)?.code || ''; }
         setAmap(m); }
-      setPick({info: true, items: true, schedule: true, logs: true, records: true}); setRes(out);
+      setPick(PICK0); setRes(out); setQueue([]);
     } catch (e) { alert('解析失敗：' + e.message); console.error(e); }
     setBusy('');
   };
@@ -1499,8 +1532,11 @@ function ImportTab({p, update}) {
     update(d => {
       if (res.info && pick.info) for (const k in res.info) if (res.info[k] !== '' && res.info[k] != null) d.info[k] = res.info[k];
       if (res.items && pick.items) { const old = Object.fromEntries(d.items.map(x => [x.code, x])); d.items = res.items.items.map(x => old[x.code] ? {...x, inspect: old[x.code].inspect, kind: old[x.code].kind} : x); }
-      if (res.schedule && pick.schedule) d.schedule = res.schedule.points;
+      if (res.schedule && pick.schedule) { d.schedule = res.schedule.points; d.schedAudit = res.schedAudit || []; }
       if (res.records && pick.records) mergeRecords(d, res.records);
+      if (res.std && pick.std) d.testStandard = res.std;
+      if (res.doc && pick.doc) { d.docCodes = res.doc.entries.filter(e => e.group && e.code); d.docCodesFile = res.doc.file; }
+      if (res.tpls && pick.tpl) { const gs = new Set(res.tpls.map(t => t.group)); d.formTemplates = [...(d.formTemplates || []).filter(x => (x.tables || x.page) && !gs.has(x.group)), ...res.tpls]; }
       if (res.logs && pick.logs) for (const u of res.logs.unmatched) { const code = amap[norm(u.name)]; if (!code) continue; // 手動對應
         d.settings.alias = {...(d.settings.alias || {}), [norm(u.name)]: code};
         const l = res.logs.logs[u.date] || (res.logs.logs[u.date] = blankLog()); l.qty[code] = (l.qty[code] || 0) + u.q; }
@@ -1514,20 +1550,36 @@ function ImportTab({p, update}) {
     setRes(null); alert('已匯入並完成連動計算。');
   };
   const F = (mode, label, desc, multi, short) => html`<div className="card"><h2>${label}</h2><div className="mute">${short}</div><details className="mute" style=${{margin: '4px 0 8px'}}><summary>格式說明</summary>${desc}</details>
-    <input type="file" accept=${mode === 'all' ? '.xlsx,.xlsm,.xls' : '.xlsx,.xlsm,.xls,.pdf'} multiple=${!!multi} onChange=${e => { run(mode, e.target.files); e.target.value = ''; }} /></div>`;
+    <input type="file" accept=${mode === 'all' ? '.xlsx,.xlsm,.xls' : '.xlsx,.xlsm,.xls,.pdf'} multiple=${!!multi} onChange=${e => { run([...e.target.files].map(f => [mode, f])); e.target.value = ''; }} /></div>`;
   const ld = res?.logs ? Object.keys(res.logs.logs).sort() : [];
+  const add = fl => { const fs = [...fl]; setQueue(q => [...q, ...fs.filter(f => !q.some(x => x.f.name === f.name)).map(f => ({f, kind: guessKind(f.name)}))]); };
+  const tplN = (p.formTemplates || []).filter(t => t.tables || t.page).length, have = [['契約', p.items.length], ['進度', p.schedule.length], ['日誌', Object.keys(p.logs).length], ['檢驗標準', p.testStandard?.rows?.length], ['文管編碼', p.docCodes?.length], ['範本', tplN]];
+  const any = r => r.items || r.schedule || r.logs || r.records || r.std || r.doc || r.tpls;
   return html`<div>
-    ${F('all', '① 一鍵匯入整合活頁簿', '整合活頁簿（含契約詳細表、工程項目、記事、出工機具、工程資料分頁）或廠商填回的整合連動版。', false, 'Excel，一次讀入全部')}
-    <div className="grid" style=${{gridTemplateColumns: 'repeat(auto-fill,minmax(min(320px,100%),1fr))'}}>
+    <div className="card" onDragOver=${e => e.preventDefault()} onDrop=${e => { e.preventDefault(); add(e.dataTransfer.files); }}>
+      <h2>建案文件上傳</h2>
+      <div className="mute">一次選取或拖入全部文件，自動分類，確認後一併匯入。</div>
+      <div className="row" style=${{margin: '6px 0'}}>${have.map(([l, n]) => html`<span key=${l} className=${n ? 'tag ok' : 'tag'}>${l} ${n ? '✓' : '未上傳'}</span>`)}</div>
+      <label className="b p">＋ 選取文件<input type="file" hidden multiple accept=".xlsx,.xlsm,.xls,.pdf,.docx" onChange=${e => { add(e.target.files); e.target.value = ''; }} /></label>
+      ${queue.length > 0 && html`<div className="tw" style=${{marginTop: '8px'}}><table><thead><tr><th>檔案</th><th>類型</th><th style=${{width: '1%'}}></th></tr></thead><tbody>
+        ${queue.map((x, i) => html`<tr key=${x.f.name}><td>${x.f.name}</td>
+          <td><select aria-label=${'文件類型 ' + x.f.name} value=${x.kind} onChange=${e => { const v = e.target.value; setQueue(q => q.map((y, j) => j === i ? {...y, kind: v} : y)); }}>${KINDS.map(([k, l]) => html`<option key=${k} value=${k}>${l}</option>`)}</select></td>
+          <td><button className="b s" onClick=${() => setQueue(q => q.filter((_, j) => j !== i))}>移除</button></td></tr>`)}</tbody></table></div>
+        <div className="row" style=${{justifyContent: 'flex-end', marginTop: '8px'}}><button className="b" onClick=${() => setQueue([])}>清空</button>
+          <button className="b p" disabled=${!!busy || !queue.some(x => x.kind)} onClick=${() => run(queue.map(x => [x.kind, x.f]))}>解析（${queue.filter(x => x.kind).length}）</button></div>`}
+    </div>
+    <details className="card"><summary><b>個別上傳</b></summary>
+    <div className="grid" style=${{gridTemplateColumns: 'repeat(auto-fill,minmax(min(320px,100%),1fr))', marginTop: '8px'}}>
       ${F('items', '② 契約詳細價目表（預算書）', '自動找含「項次／項目及說明／單位／數量／單價」表頭的分頁；利潤管理費、營業稅判為比例項目。', false, 'Excel 或 PDF')}
       <div className="card"><h2>③ 預定進度表</h2><div className="mute">Excel 或 PDF，或貼上兩欄</div><details className="mute" style=${{margin: '4px 0 8px'}}><summary>格式說明</summary>自動辨識「累計預定進度」欄或「累計」列；PDF 需先填開工日期，只有 S 曲線圖的讀不到。</details>
-        <input type="file" accept=".xlsx,.xlsm,.xls,.pdf" onChange=${e => { run('schedule', e.target.files); e.target.value = ''; }} />
+        <input type="file" accept=".xlsx,.xlsm,.xls,.pdf" onChange=${e => { run([...e.target.files].map(f => ['schedule', f])); e.target.value = ''; }} />
         <textarea aria-label="貼上預定進度（日期與累計百分比）" style=${{width: '100%', marginTop: '8px'}} placeholder=${'115/08/12\t1.25\n115/08/22\t3.80'} value=${paste} onChange=${e => setPaste(e.target.value)} />
         <button className="b" onClick=${() => { const pts = parsePastedSchedule(paste); if (!pts.length) return alert('讀不到「日期＋百分比」資料'); setRes({mode: 'schedule', files: ['貼上資料'], schedule: {sheet: '貼上', how: '手動貼上', points: pts}}); }}>解析貼上內容</button></div>
       ${F('logs', '④ 廠商施工日誌', '整合活頁簿、整合連動版、一日一頁的施工日誌 Excel，或文字型 PDF（掃描檔需先 OCR）。工項依名稱、單價、單位對應契約項目。', true, 'Excel 或 PDF，可多檔')}
-    </div>
+      ${F('all', '整合活頁簿', '整合活頁簿（含契約詳細表、工程項目、記事、出工機具、工程資料分頁）或廠商填回的整合連動版。', false, 'Excel，一次讀入全部')}
+    </div></details>
     ${busy && html`<div role="status" className="msg warn">${busy}</div>`}
-    ${res && html`<${Modal} title="匯入預覽" onClose=${() => setRes(null)}>
+    ${res && !sub && html`<${Modal} title="匯入預覽" onClose=${() => setRes(null)}>
       <div className="mute">檔案：${res.files.join('、')}</div>
       ${res.info && Object.keys(res.info).length > 0 && html`<h3><label><input type="checkbox" checked=${pick.info} onChange=${e => setPick({...pick, info: e.target.checked})} /> 工程資料</label></h3>
         <div className="mute">${Object.entries(res.info).map(([k, v]) => `${INFO_LABEL[k] || k}：${k === 'startDate' ? roc(v) : v}${p.info[k] && p.info[k] != v ? `（原 ${k === 'startDate' ? roc(p.info[k]) : p.info[k]}）` : ''}`).join('｜')}</div>`}
@@ -1535,15 +1587,24 @@ function ImportTab({p, update}) {
         <div className="mute">計量項目合計 ${money(res.items.items.filter(x => x.kind === 'normal').reduce((s, x) => s + x.qty * x.price, 0))} 元；比例項目：${res.items.items.filter(x => x.kind === 'ratio').map(x => x.name).join('、') || '無'}；預設需查驗 ${res.items.items.filter(x => x.inspect).length} 項</div>
         ${p.items.length > 0 && html`<div role="status" className="msg warn">將取代現有 ${p.items.length} 個契約項目（同代碼保留「需查驗／類型」）。</div>`}`}
       ${res.schedule && html`<h3><label><input type="checkbox" checked=${pick.schedule} onChange=${e => setPick({...pick, schedule: e.target.checked})} /> 預定進度：${res.schedule.points.length} 個點（${res.schedule.sheet}／${res.schedule.how}）</label></h3>
-        <div className="mute">${roc(res.schedule.points[0].date)} ${pct(res.schedule.points[0].cum)} → ${roc(res.schedule.points.at(-1).date)} ${pct(res.schedule.points.at(-1).cum)}</div>`}
+        <div className="mute">${roc(res.schedule.points[0].date)} ${pct(res.schedule.points[0].cum)} → ${roc(res.schedule.points.at(-1).date)} ${pct(res.schedule.points.at(-1).cum)}</div>
+        ${res.schedAudit?.length > 0 && html`<div role="status" className="msg warn">預定進度異常 ${res.schedAudit.length} 筆：${res.schedAudit.slice(0, 6).map(a => `${roc(a.date)} ${a.msg}`).join('；')}${res.schedAudit.length > 6 ? '…' : ''}</div>`}`}
       ${res.logs && html`<h3><label><input type="checkbox" checked=${pick.logs} onChange=${e => setPick({...pick, logs: e.target.checked})} /> 施工日誌：${ld.length} 天（${roc(ld[0])}～${roc(ld.at(-1))}）</label></h3>
         <div className="mute">${res.logs.sources.join('；')}</div>
         ${res.logs.unmatched.length > 0 && html`<${UnmatchedMap} list=${res.logs.unmatched} items=${(res.items?.items || p.items).filter(x => x.kind === 'normal')} amap=${amap} setAmap=${setAmap} />`}`}
       ${res.records && html`<h3><label><input type="checkbox" checked=${pick.records} onChange=${e => setPick({...pick, records: e.target.checked})} /> 各項填報：查驗 ${res.records.inspections.length}、督導查核 ${res.records.supervisions.length}、安環交汛表單 ${res.records.forms.length} 筆</label></h3>
         <div className="mute">同表單號與日期者以匯入內容更新，其餘新增。</div>`}
-      ${!res.items && !res.schedule && !res.logs && !res.records && html`<div role="status" className="msg bad">檔案中找不到可辨識的資料。</div>`}
-      <div className="row" style=${{justifyContent: 'flex-end', marginTop: '12px'}}><button className="b p" onClick=${apply} disabled=${!res.items && !res.schedule && !res.logs && !res.records}>確認匯入</button></div>
+      ${res.std && html`<h3><label><input type="checkbox" checked=${pick.std} onChange=${e => setPick({...pick, std: e.target.checked})} /> 材料檢驗標準：${res.std.rows.length} 項</label></h3>
+        ${p.testStandard?.rows?.length > 0 && html`<div role="status" className="msg warn">將取代現有 ${p.testStandard.rows.length} 項檢驗標準。</div>`}`}
+      ${res.doc && html`<h3><label><input type="checkbox" checked=${pick.doc} onChange=${e => setPick({...pick, doc: e.target.checked})} /> 文管編碼表：已對應 ${res.doc.entries.filter(e => e.group && e.code).length}／${res.doc.entries.length} 筆</label> <button className="b s" onClick=${() => setSub('doc')}>檢查</button></h3>`}
+      ${res.tpls && html`<h3><label><input type="checkbox" checked=${pick.tpl} onChange=${e => setPick({...pick, tpl: e.target.checked})} /> 表單範本：${res.tpls.length} 頁</label> <button className="b s" onClick=${() => setSub('tpl')}>檢查對應</button></h3>
+        <div className="mute">${[...new Set(res.tpls.map(t => t.group))].join('、')}；欄位已自動對應，同類別舊範本會被取代。</div>`}
+      ${res.bad?.length > 0 && html`<div role="status" className="msg bad">讀取失敗：${res.bad.join('；')}</div>`}
+      ${!any(res) && !res.bad?.length && html`<div role="status" className="msg bad">檔案中找不到可辨識的資料。</div>`}
+      <div className="row" style=${{justifyContent: 'flex-end', marginTop: '12px'}}><button className="b p" onClick=${apply} disabled=${!any(res)}>確認匯入</button></div>
     </${Modal}>`}
+    ${sub === 'tpl' && html`<${TplEditor} init=${{cands: res.tpls}} onClose=${() => setSub(null)} onSave=${list => { setRes(r => ({...r, tpls: list})); setSub(null); }} />`}
+    ${sub === 'doc' && html`<${DocCodeEditor} init=${{entries: res.doc.entries}} onClose=${() => setSub(null)} onSave=${list => { setRes(r => ({...r, doc: {...r.doc, entries: list}})); setSub(null); }} />`}
   </div>`;
 }
 
@@ -2126,30 +2187,11 @@ function PrintTab({p, update, only, pick, clearPick}) {
     update(d => { for (const e of list) { const r = d[e.k].find(x => x.id === e.r.id); if (r) { r.checked = on; r.checkedAt = on ? todayISO() : ''; } } }); if (on) setSel(s => { const n = new Set(s); list.forEach(e => n.delete(e.r.id)); return n; }); };
   const desc = e => e.k === 'inspections' ? [itemNames(p, e.r.items).join('、'), e.r.location, e.r.content].filter(Boolean).join('｜') : e.k === 'supervisions' ? [e.r.person, e.r.content].filter(Boolean).join('｜') : [e.r.title, e.r.note].filter(Boolean).join('｜');
   return html`<div>
-    <div className="card noprint">
-      <div className="row" style=${{justifyContent: 'space-between'}}><h2 style=${{cursor: 'pointer', userSelect: 'none', margin: 0}} title="點一下展開／收合" onClick=${() => setTplOpen(!tplOpen)}>${tplOpen ? '▾' : '▸'} ${only ? only[0] : '抽查表單'}範本<span className="mute" style=${{fontWeight: 'normal', fontSize: '13px'}}>　${tpls.length ? `已上傳 ${tpls.length} 頁：${[...new Set(tpls.map(t => t.group))].join('、')}` : '尚未上傳'}</span></h2>
-        <label className="b p">${busy ? '讀取中…' : '＋ 上傳表單範本'}<input type="file" hidden multiple accept=".pdf,.xlsx,.xlsm,.xls,.docx" disabled=${busy} onChange=${async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; setBusy(true);
-          try { const cands = [], bad = []; for (const f of fs) { try { cands.push(...await parseTemplateFile(f)); } catch (er) { bad.push(`${f.name}：${er.message}`); console.error(er); } }
-            if (bad.length) alert('以下檔案讀取失敗：\n' + bad.join('\n')); if (cands.length) setEd({cands}); else if (!bad.length) alert('檔案中找不到可用的表格'); }
-          finally { setBusy(false); } }} /></label></div>
-      ${tplOpen && html`<div style=${{marginTop: '8px'}}>
-        <div className="mute">上傳空白表單（PDF、Excel、Word），點選位置對應欄位，列印時自動套用。重新上傳會取代該類別範本。</div>
-        ${tpls.length ? html`<div className="tw" style=${{marginTop: '6px'}}><table><thead><tr><th>表單類別</th><th>範本頁</th><th>格式</th><th className="n">已對應欄位</th><th>來源檔案</th><th style=${{width: '1%'}}></th></tr></thead><tbody>
-          ${tpls.map((t, i) => html`<tr key=${t.id}><td>${i && tpls[i - 1].group === t.group ? '' : html`<span className="tag">${t.group}</span>`}</td><td>${t.name}</td><td className="mute">${t.page ? 'PDF' : 'Excel／Word'}</td><td className="n">${t.page ? t.fields.length : Object.keys(t.map).length}</td><td className="mute">${t.file}</td>
-            <td className="nw"><button className="b s" onClick=${() => setEd({id: t.id, cands: [t]})}>編輯對應</button> <button className="b s" onClick=${() => { if (confirm(`移除範本「${t.group}／${t.name}」？`)) update(d => { d.formTemplates = d.formTemplates.filter(x => x.id !== t.id); }); }}>移除</button></td></tr>`)}</tbody></table></div>` : html`<div className="empty">尚未上傳範本，列印時使用系統預設版面</div>`}</div>`}
-    </div>
-    ${!only && tplOpen && html`<div className="card noprint"><h2 style=${{margin: '0 0 8px'}}>查驗申請單範本</h2>
-      <div className="mute">未上傳範本的申請單用系統預設版面列印。</div>
-      ${REQ_GROUPS.map(g => { const ts = (p.formTemplates || []).filter(t => (t.tables || t.page) && t.group === g);
-        return html`<div key=${g} className="row" style=${{marginTop: '8px'}}><b style=${{minWidth: '120px'}}>${g}</b>
-          <span className=${ts.length ? 'tag ok' : 'tag'}>${ts.length ? `已上傳 ${ts.length} 頁` : '未上傳（預設版面）'}</span>${ts.length > 0 && html`<span className="mute">${ts[0].file}</span>`}
-          <label className="b">${busy ? '讀取中…' : ts.length ? '重新上傳' : '＋ 上傳範本'}<input type="file" hidden accept=".pdf,.xlsx,.xlsm,.xls,.docx" disabled=${busy} onChange=${async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; setBusy(true);
-            try { const cands = await parseTemplateFile(f, g); if (cands.length) setEd({cands}); else alert('檔案中找不到可用的表格'); } catch (er) { alert('讀取失敗：' + er.message); console.error(er); } finally { setBusy(false); } }} /></label>
-          ${ts.length > 0 && html`<button className="b s" onClick=${() => setEd({id: ts[0].id, cands: [ts[0]]})}>編輯對應</button><button className="b s" onClick=${() => { if (confirm(`移除「${g}」範本（${ts.length} 頁）？`)) update(d => { d.formTemplates = d.formTemplates.filter(x => x.group !== g); }); }}>移除</button>`}</div>`; })}</div>`}
     ${NFG.length ? html`<div className="card noprint"><h2 style=${{margin: '0 0 8px'}}>新增與產生表單</h2>
       <div className="row"><b style=${{minWidth: '84px'}}>新增單張</b>${NFG.map(([g]) => html`<button key=${g} className="b" onClick=${() => setNf(g)}>＋ ${g.replace(/紀錄表|表單|紀錄/g, '')}</button>`)}</div>
       ${NFG.some(([g]) => g !== '查核及團體督導紀錄') && html`<div className="row" style=${{marginTop: '8px'}}><b style=${{minWidth: '84px'}}>批次產生</b><button className="b p" onClick=${() => setFq('gen')}>產生空白表單…</button>
-        <button className="b" title="開工日、工期、展延或頻率改了之後，刪除未修改的自動產生表單並依新條件補齊" onClick=${() => setFq('regen')}>重新產生…</button></div>`}</div>` : null}
+        <button className="b" title="開工日、工期、展延或頻率改了之後，刪除未修改的自動產生表單並依新條件補齊" onClick=${() => setFq('regen')}>重新產生…</button>
+          ${!only && gapN > 0 && html`<button className="b d" title="刪除「列印缺漏表單」自動產生、尚未填寫結果、未勾稽也沒有掃描檔的查驗單" onClick=${() => { if (!confirm(`刪除 ${gapN} 張自動補漏的查驗單？\n只刪結果空白、未勾稽、無掃描檔者，這些日期會重新列為缺漏。`)) return; const ids = new Set(p.inspections.filter(r => isGapForm(p, r)).map(r => r.id)); update(d => { d.inspections = d.inspections.filter(r => !ids.has(r.id)); }); setSel(s => { const n = new Set(s); ids.forEach(i => n.delete(i)); return n; }); }}>刪除自動補漏（${gapN}）</button>`}</div>`}</div>` : null}
     ${fq && html`<${FreqModal} p=${p} update=${update} groups=${NFG.filter(([g]) => g !== '查核及團體督導紀錄')} regen0=${fq === 'regen'} onClose=${(n, del) => { setFq(null); if (n || del) alert(del ? `已刪除 ${del} 張未修改的自動產生表單，新增 ${n} 張。` : `已新增 ${n} 張空白表單，可在下方清單勾選後列印。`); }} />`}
     ${scanEnt && html`<${ScanModal} update=${update} e=${scanEnt} onClose=${() => setScanOf(null)} />`}
     ${edit && html`<${EditFormModal} p=${p} update=${update} e=${edit} onClose=${() => setEdit(null)} />`}
@@ -2162,13 +2204,7 @@ function PrintTab({p, update, only, pick, clearPick}) {
           <label>起 <input type="date" value=${from} onChange=${e => setFrom(e.target.value)} /></label><label>迄 <input type="date" value=${to} onChange=${e => setTo(e.target.value)} /></label>
           <select value=${stat} onChange=${e => setStat(e.target.value)} aria-label="勾稽狀態"><option value="all">全部</option><option value="todo">未勾稽</option><option value="done">已勾稽</option></select>
           <button className="b" onClick=${() => togShut(allMonths)} title="依月份收合或展開所有清單">${allMonths.length && allMonths.every(isShut) ? '全部展開' : '全部收合'}</button>
-          ${!only && gapN > 0 && html`<button className="b d" title="刪除「列印缺漏表單」自動產生、尚未填寫結果、未勾稽也沒有掃描檔的查驗單" onClick=${() => { if (!confirm(`刪除 ${gapN} 張自動補漏的查驗單？\n只刪結果空白、未勾稽、無掃描檔者，這些日期會重新列為缺漏。`)) return; const ids = new Set(p.inspections.filter(r => isGapForm(p, r)).map(r => r.id)); update(d => { d.inspections = d.inspections.filter(r => !ids.has(r.id)); }); setSel(s => { const n = new Set(s); ids.forEach(i => n.delete(i)); return n; }); }}>刪除自動補漏（${gapN}）</button>`}
-          <button className="b" onClick=${() => tog(ok.map(e => e.r.id), true)}>全選</button><button className="b" onClick=${() => setSel(new Set())}>全不選</button>
-          <button className="b" disabled=${!picked.length} title="需先上傳掃描檔；標記為已勾稽後不能再列印" onClick=${() => mark(picked, true)}>勾稽已選（${picked.length}）</button>
-          ${!only && html`<label className="b" title="預填欄位改用手寫風格字體並加「測試對照」浮水印，抽查結果與缺失改善欄留白；僅供版面對照測試" style=${{cursor: 'pointer'}}><input type="checkbox" checked=${!!p.settings.hand} onChange=${ev => { const on = ev.target.checked; if (on) ensureHandFont().catch(() => {}); update(d => { d.settings.hand = on; }); }} /> 手寫字體對照</label>`}
-          ${!only && html`<button className="b" disabled=${!reqPick.length} title="列印已選施工抽查紀錄表對應的工程查驗申請單（編號自動依序編列，之後與抽查單連動）" onClick=${printReq}>列印申請單（${reqPick.length}）</button>`}
-          <button className="b p" disabled=${!picked.length} onClick=${() => { if (picked.length) doPrint(picked); }}>列印已選（${picked.length}）</button></div></div>
-      <div className="mute" style=${{marginBottom: '8px'}}>勾選後按「列印已選」，每張一頁（可另存 PDF）。已勾稽的表單不能列印。</div>
+</div></div>
       ${groups.length ? groups.map(({g, list}) => { const ok2 = list.filter(e => !e.r.checked), on = ok2.filter(e => sel.has(e.r.id)).length;
         return html`<div key=${g} style=${{marginBottom: '10px'}}>
           <h3><label><input type="checkbox" disabled=${!ok2.length} checked=${!!ok2.length && on === ok2.length} ref=${el => el && (el.indeterminate = on > 0 && on < ok2.length)} onChange=${ev => tog(ok2.map(e => e.r.id), ev.target.checked)} /> ${g}（${on}/${ok2.length}${ok2.length < list.length ? `，已勾稽 ${list.length - ok2.length}` : ''}）</label></h3>
@@ -2183,7 +2219,32 @@ function PrintTab({p, update, only, pick, clearPick}) {
                 <td style=${{paddingLeft: '28px'}}><button className="b s" style=${{whiteSpace: 'nowrap'}} disabled=${!e.r.checked && !e.r.scan} title=${!e.r.checked && !e.r.scan ? '要先上傳掃描檔才能勾稽' : ''} onClick=${ev => { ev.stopPropagation(); mark([e], !e.r.checked); }}>${e.r.checked ? '取消勾稽' : '勾稽'}</button> <button className="b s" style=${{whiteSpace: 'nowrap'}} title=${e.r.scan ? e.r.scan.name : '上傳簽核完成的掃描檔'} onClick=${ev => { ev.stopPropagation(); setScanOf(e.r.id); }}>${e.r.scan ? '📎 掃描檔' : '掃描檔'}</button>${e.k !== 'inspections' && html` <button className="b s" style=${{whiteSpace: 'nowrap'}} onClick=${ev => { ev.stopPropagation(); setEdit(e); }}>編輯</button>`}</td></tr>`);
               return out; })}
           </tbody></table></div></div>`; }) : html`<div className="empty">尚無可列印的紀錄（先在「查驗填報」等頁填報）</div>`}
+      ${all.length > 0 && html`<div className="row actbar"><span className="mute">已選 ${picked.length}</span><button className="b" onClick=${() => tog(ok.map(e => e.r.id), true)}>全選</button><button className="b" onClick=${() => setSel(new Set())}>全不選</button>
+        ${!only && html`<button className="b" disabled=${!reqPick.length} title="列印已選施工抽查紀錄表對應的工程查驗申請單（編號自動依序編列，之後與抽查單連動）" onClick=${printReq}>① 列印申請單</button>`}
+        <button className="b p" disabled=${!picked.length} onClick=${() => { if (picked.length) doPrint(picked); }}>${only ? '' : '② '}列印已選</button>
+        <button className="b" disabled=${!picked.length} title="需先上傳掃描檔；標記為已勾稽後不能再列印" onClick=${() => mark(picked, true)}>${only ? '' : '③ '}勾稽已選</button></div>`}
     </div>
+    <div className="card noprint">
+      <div className="row" style=${{justifyContent: 'space-between'}}><h2 style=${{cursor: 'pointer', userSelect: 'none', margin: 0}} title="點一下展開／收合" onClick=${() => setTplOpen(!tplOpen)}>${tplOpen ? '▾' : '▸'} ${only ? only[0] : '抽查表單'}範本<span className="mute" style=${{fontWeight: 'normal', fontSize: '13px'}}>　${tpls.length ? `已上傳 ${tpls.length} 頁：${[...new Set(tpls.map(t => t.group))].join('、')}` : '尚未上傳'}</span></h2>
+        <label className="b p">${busy ? '讀取中…' : '＋ 上傳表單範本'}<input type="file" hidden multiple accept=".pdf,.xlsx,.xlsm,.xls,.docx" disabled=${busy} onChange=${async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; setBusy(true);
+          try { const cands = [], bad = []; for (const f of fs) { try { cands.push(...await parseTemplateFile(f)); } catch (er) { bad.push(`${f.name}：${er.message}`); console.error(er); } }
+            if (bad.length) alert('以下檔案讀取失敗：\n' + bad.join('\n')); if (cands.length) setEd({cands}); else if (!bad.length) alert('檔案中找不到可用的表格'); }
+          finally { setBusy(false); } }} /></label></div>
+      ${tplOpen && html`<div style=${{marginTop: '8px'}}>
+        <div className="row" style=${{justifyContent: 'space-between'}}><span className="mute">上傳空白表單（PDF、Excel、Word），點選位置對應欄位，列印時自動套用。重新上傳會取代該類別範本。</span>
+          ${!only && html`<label className="b" title="預填欄位改用手寫風格字體並加「測試對照」浮水印，抽查結果與缺失改善欄留白；僅供版面對照測試" style=${{cursor: 'pointer'}}><input type="checkbox" checked=${!!p.settings.hand} onChange=${ev => { const on = ev.target.checked; if (on) ensureHandFont().catch(() => {}); update(d => { d.settings.hand = on; }); }} /> 手寫字體對照</label>`}</div>
+        ${tpls.length ? html`<div className="tw" style=${{marginTop: '6px'}}><table><thead><tr><th>表單類別</th><th>範本頁</th><th>格式</th><th className="n">已對應欄位</th><th>來源檔案</th><th style=${{width: '1%'}}></th></tr></thead><tbody>
+          ${tpls.map((t, i) => html`<tr key=${t.id}><td>${i && tpls[i - 1].group === t.group ? '' : html`<span className="tag">${t.group}</span>`}</td><td>${t.name}</td><td className="mute">${t.page ? 'PDF' : 'Excel／Word'}</td><td className="n">${t.page ? t.fields.length : Object.keys(t.map).length}</td><td className="mute">${t.file}</td>
+            <td className="nw"><button className="b s" onClick=${() => setEd({id: t.id, cands: [t]})}>編輯對應</button> <button className="b s" onClick=${() => { if (confirm(`移除範本「${t.group}／${t.name}」？`)) update(d => { d.formTemplates = d.formTemplates.filter(x => x.id !== t.id); }); }}>移除</button></td></tr>`)}</tbody></table></div>` : html`<div className="empty">尚未上傳範本，列印時使用系統預設版面</div>`}</div>`}
+    </div>
+    ${!only && tplOpen && html`<div className="card noprint"><h2 style=${{margin: '0 0 8px'}}>查驗申請單範本</h2>
+      <div className="mute">未上傳範本的申請單用系統預設版面列印。</div>
+      ${REQ_GROUPS.map(g => { const ts = (p.formTemplates || []).filter(t => (t.tables || t.page) && t.group === g);
+        return html`<div key=${g} className="row" style=${{marginTop: '8px'}}><b style=${{minWidth: '120px'}}>${g}</b>
+          <span className=${ts.length ? 'tag ok' : 'tag'}>${ts.length ? `已上傳 ${ts.length} 頁` : '未上傳（預設版面）'}</span>${ts.length > 0 && html`<span className="mute">${ts[0].file}</span>`}
+          <label className="b">${busy ? '讀取中…' : ts.length ? '重新上傳' : '＋ 上傳範本'}<input type="file" hidden accept=".pdf,.xlsx,.xlsm,.xls,.docx" disabled=${busy} onChange=${async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; setBusy(true);
+            try { const cands = await parseTemplateFile(f, g); if (cands.length) setEd({cands}); else alert('檔案中找不到可用的表格'); } catch (er) { alert('讀取失敗：' + er.message); console.error(er); } finally { setBusy(false); } }} /></label>
+          ${ts.length > 0 && html`<button className="b s" onClick=${() => setEd({id: ts[0].id, cands: [ts[0]]})}>編輯對應</button><button className="b s" onClick=${() => { if (confirm(`移除「${g}」範本（${ts.length} 頁）？`)) update(d => { d.formTemplates = d.formTemplates.filter(x => x.group !== g); }); }}>移除</button>`}</div>`; })}</div>`}
     <div className="psheets">${reqMode ? reqPick.map(e => html`<${ReqSheet} key=${e.r.id} p=${p} e=${e} />`) : picked.map(e => html`<${Sheet} key=${e.r.id} p=${p} e=${e} />`)}</div></div>`;
 }
 const shortText = s => s.length > 80 ? s.slice(0, 80) + '…' : s;
@@ -2353,10 +2414,10 @@ function TestTab({p, update}) {
     ['試驗報告編號', r => html`<input key=${r.id + 'n'} aria-label=${'試驗報告編號 ' + r.no} defaultValue=${r.reportNo || ''} onBlur=${e => set(r.id, 'reportNo', e.target.value.trim())} placeholder="輸入後離開欄位即儲存" />`],
     ['報告日期', r => html`<input type="date" aria-label=${'報告日期 ' + r.no} value=${r.reportDate || ''} onChange=${e => set(r.id, 'reportDate', e.target.value)} />`, true],
     ['結果', r => html`<select aria-label=${'試驗結果 ' + r.no} value=${r.testResult || ''} onChange=${e => set(r.id, 'testResult', e.target.value)}><option value="">—</option><option>合格</option><option>不合格</option></select>`, true]];
-  return html`<div><${StdCard} p=${p} update=${update} /><div className="card" style=${{marginTop: '8px'}}><div className="row" style=${{justifyContent: 'space-between'}}><h2>試驗報告編號回填（${list.length}）</h2>
+  return html`<div><div className="card"><div className="row" style=${{justifyContent: 'space-between'}}><h2>試驗報告編號回填（${list.length}）</h2>
     <label><input type="checkbox" checked=${all} onChange=${e => setAll(e.target.checked)} /> 含已回填</label></div>
     <div className="mute" style=${{marginBottom: '6px'}}>取樣超過 ${due} 天未回填者標紅。</div>
-    ${list.length ? html`<${CTable} cols=${cols} rows=${list} />` : html`<div className="empty">沒有待回填的試驗報告</div>`}</div></div>`;
+    ${list.length ? html`<${CTable} cols=${cols} rows=${list} />` : html`<div className="empty">沒有待回填的試驗報告</div>`}</div><${StdCard} p=${p} update=${update} /></div>`;
 }
 
 /* ================= 每週稽核 ================= */
@@ -2392,6 +2453,7 @@ function AuditTab({p, C, quick, update, printMissing}) {
     ${(() => { const M = missingInspections(p); return (M.excluded.length || M.anomalies.length) ? html`<div className="card"><h2>未列入查驗的工項與異常</h2>
       ${M.excluded.length > 0 && html`<div className="mute">未訂抽查標準，不列入應查驗：${M.excluded.map(e => `${e.it.name}（${e.days.length} 天）`).join('、')}</div>`}
       ${M.anomalies.length > 0 && html`<div role="status" className="msg warn" style=${{marginTop: '6px'}}>無法施作卻有申報數量，請確認：${M.anomalies.map(a => `${rocMD(a.date)} ${a.it.name}`).join('、')}</div>`}</div>` : null; })()}
+    ${p.schedAudit?.length > 0 && html`<div className="card"><h2>日誌預定進度異常（${p.schedAudit.length}）</h2><div className="tw"><table><tbody>${p.schedAudit.map((a, i) => html`<tr key=${i}><td className="nw">${roc(a.date)}</td><td>${a.msg}</td></tr>`)}</tbody></table></div></div>`}
     <div className="grid" style=${{gridTemplateColumns: 'repeat(auto-fill,minmax(min(360px,100%),1fr))'}}>
 ${(() => { const tbl = rows => html`<table><tbody>${rows}</tbody></table>`, C = [
         ['試驗未回填', A.pendingTests, () => tbl(A.pendingTests.map(t => html`<tr key=${t.r.id}><td>${t.r.no}</td><td>${t.r.testName}</td><td>${roc(t.r.sampleDate || t.r.date)}</td><td className="n"><span className=${t.age > p.settings.testDue ? 'tag bad' : ''}>${t.age} 天</span></td></tr>`))],
@@ -2412,11 +2474,6 @@ function SettingsTab({p, update, onDelete, onRestore}) {
   const S = (k, label) => html`<label className="f">${label}<input type="number" value=${p.settings[k]} onChange=${e => { const v = +e.target.value; update(d => { d.settings[k] = v; }); }} /></label>`;
   const backup = () => downloadBlob(new Blob([JSON.stringify(p, null, 1)], {type: 'application/json'}), `${p.info.name || '專案'}_備份_${todayISO().replace(/-/g, '')}.json`);
   return html`<div>
-    <div className="card"><h2>匯出與備份</h2><div className="row">
-      <button className="b p" onClick=${() => exportLinkedExcel(p).catch(e => alert('匯出失敗：' + e.message))} disabled=${!p.items.length}title="給廠商填用">匯出連動版 Excel</button>
-      <button className="b" onClick=${backup}>下載備份 JSON</button>
-      <label className="b" style=${{cursor: 'pointer'}}>還原備份…<input type="file" accept=".json" style=${{display: 'none'}} onChange=${async e => { const f = e.target.files[0]; e.target.value = ''; if (f) onRestore(JSON.parse(await f.text())); }} /></label></div>
-      <div className="mute" style=${{marginTop: '8px'}}>資料存在本瀏覽器，換電腦請用 JSON 備份。</div></div>
     <div className="card"><h2>工程資料</h2><div className="grid">
       ${I('name', '工程名稱')}<label className="f">專案簡稱（留空＝自動）<input value=${p.info.short || ''} placeholder=${autoShort(p.info.name)} onChange=${e => { const v = e.target.value; update(d => { d.info.short = v; }); }} /></label>${I('owner', '主辦機關')}${I('supervisor', '監造單位')}${I('contractor', '承攬廠商')}</div>
       <div className="grid g2" style=${{marginTop: '8px'}}>${I('contractNo', '契約編號')}${I('location', '施工地點')}${I('startDate', '開工日期', 'date')}${I('amount', '契約金額（元）', 'number')}${I('duration', '工期（日曆天）', 'number')}${I('extendDays', '展延天數', 'number')}</div></div>
@@ -2428,6 +2485,11 @@ function SettingsTab({p, update, onDelete, onRestore}) {
       <div className="grid g2" style=${{marginTop: '8px'}}>${[['labor', '出工工別（、分隔）'], ['machines', '機具名稱（、分隔）']].map(([k, t]) => html`<label key=${k} className="f">${t}<input defaultValue=${p.settings[k].join('、')} onBlur=${e => { const v = e.target.value.split(/[、,，]/).map(s => s.trim()).filter(Boolean); update(d => { d.settings[k] = v; }); }} /></label>`)}
     </div></div>
     <${DocCodeCard} p=${p} update=${update} />
+    <div className="card"><h2>匯出與備份</h2><div className="row">
+      <button className="b p" onClick=${() => exportLinkedExcel(p).catch(e => alert('匯出失敗：' + e.message))} disabled=${!p.items.length}title="給廠商填用">匯出連動版 Excel</button>
+      <button className="b" onClick=${backup}>下載備份 JSON</button>
+      <label className="b" style=${{cursor: 'pointer'}}>還原備份…<input type="file" accept=".json" style=${{display: 'none'}} onChange=${async e => { const f = e.target.files[0]; e.target.value = ''; if (f) onRestore(JSON.parse(await f.text())); }} /></label></div>
+      <div className="mute" style=${{marginTop: '8px'}}>資料存在本瀏覽器，換電腦請用 JSON 備份。</div></div>
     <div className="card"><h2>清除與刪除</h2><div className="mute" style=${{marginBottom: '8px'}}>清除資料會刪掉匯入資料與填報，保留工程資料與設定。</div><div className="row">
       <button className="b d" onClick=${() => { if (confirm(`確定清除「${p.info.name}」的所有匯入資料與填報？\n手動填報內容也會清除，建議先下載 JSON 備份。`)) { update(d => clearProjectData(d)); alert('已清除，可重新匯入。'); } }}>清除資料…</button>
       <button className="b d" onClick=${onDelete}>刪除此專案…</button></div></div></div>`;
@@ -2459,7 +2521,7 @@ function InspStatTab({p}) {
 }
 
 /* ================= 主程式 ================= */
-const GROUPS = [['總覽', ['home']], ['資料', ['import', 'items', 'log']], ['查驗', ['insp', 'tests', 'print', 'stat']], ['督導', ['gtech', 'gcheck']], ['安環', ['gsec', 'genv', 'gflood', 'gtraf']], ['稽核', ['audit']], ['設定', ['set']]];
+const GROUPS = [['總覽', ['home']], ['資料', ['import', 'items', 'log']], ['查驗', ['insp', 'print', 'tests', 'stat']], ['督導', ['gtech', 'gcheck']], ['安環', ['gsec', 'genv', 'gflood', 'gtraf']], ['稽核', ['audit']], ['設定', ['set']]];
 const TABS = [['home', '總覽'], ['import', '資料匯入'], ['items', '契約項目'], ['log', '施工日誌'], ['insp', '查驗填報'], ['tests', '試驗回填'], ['print', '抽查表單'], ['stat', '查驗統計'], ['gtech', '技師督導'], ['gcheck', '查核／團體督導'], ['gsec', '職安衛'], ['genv', '環保'], ['gflood', '防汛'], ['gtraf', '交維'], ['audit', '每週稽核'], ['set', '專案設定／匯出']];
 /* ================= Google 雲端硬碟一鍵導入 =================
    父資料夾下每個子資料夾＝一個專案；讀取其中（或下一層子資料夾）的 Excel，解析工程資料、契約項目、預定進度、施工日誌。 */
@@ -2476,7 +2538,7 @@ const autoShort = name => {
 const pname = p => (p.info.short || '').trim() || autoShort(p.info.name);
 const seqCmp = (a, b) => String(a).localeCompare(String(b), 'zh-Hant', {numeric: true}); // 依名稱開頭序號（數字大小）排列
 /* 清除匯入的資料與填報，保留專案本身（編號、工程資料、設定），供重新匯入 */
-function clearProjectData(d) { d.items = []; d.schedule = []; d.logs = {}; d.inspections = []; d.supervisions = []; d.forms = []; d.flags = []; }
+function clearProjectData(d) { d.items = []; d.schedule = []; d.schedAudit = []; d.logs = {}; d.inspections = []; d.supervisions = []; d.forms = []; d.flags = []; }
 const DRIVE_API ='https://www.googleapis.com/drive/v3/files';
 /* Google 登入沿用公司 Supabase 的 Google 登入（與 PMIS 相同，Client ID 設在 Supabase，網頁不用設定），登入時要求雲端硬碟唯讀權限；
    回到本頁後 session.provider_token 就是 Google 存取權杖，可直接呼叫 Drive API。 */
