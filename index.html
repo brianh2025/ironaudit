@@ -2745,7 +2745,7 @@ function ArchiveAdmin({onClose}) {
       ${tab === 'mem' ? html`<div className="mute" style=${{marginBottom: '6px'}}>名單上的 Google 帳號才能使用雲端同步。</div>
         <div className="row" style=${{marginBottom: '8px'}}><input type="email" aria-label="要加入的 Google 帳號" placeholder="name@gmail.com" autoComplete="off" value=${nEmail} onChange=${e => setNEmail(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') addMem(); }} style=${{flex: '1 1 200px'}} />
           <select aria-label="角色" value=${nRole} onChange=${e => setNRole(e.target.value)}><option value="member">一般成員</option><option value="admin">管理員</option></select>
-          <button className="b p" disabled=${busy || !okEmail} onClick=${addMem}>加入</button></div>
+          <button className="b" disabled=${busy || !okEmail} onClick=${addMem}>加入</button></div>
         ${mems?.length ? html`<div className="tw" style=${{maxHeight: '45vh'}}><table><thead><tr><th>帳號</th><th>角色</th><th></th></tr></thead><tbody>${mems.map(m => html`
           <tr key=${m.email}><td style=${{overflowWrap: 'anywhere'}}>${m.email}${m.email === me ? '（你）' : ''}<div className="mute" style=${{fontSize: '12px'}}>${t(m.added_at)}・${m.added_by}</div></td>
             <td className="nw"><select aria-label=${'角色：' + m.email} value=${m.role} disabled=${busy || m.email === me} onChange=${e => setRole(m, e.target.value)}><option value="member">一般成員</option><option value="admin">管理員</option></select></td>
@@ -2779,9 +2779,9 @@ function CloudModal({me, projects, remote, st, onClose, onRefresh, onPull, onPus
       ${rows.length ? html`<div className="tw"><table><thead><tr><th>專案</th><th>雲端版本</th><th>狀態</th><th></th></tr></thead><tbody>${rows.map(({id, local, remote: r}) => {
         const linked = Cloud.v(id) != null, s = st[id], dis = busy || s === 'saving';
         const label = !r ? '僅在本機' : !local ? '僅在雲端' : !linked ? '尚未連結（雲端已有同編號專案）' : SYNC_LABEL[s] || (r.version > Cloud.v(id) ? SYNC_LABEL.behind : '已同步');
-        return html`<tr key=${id}><td title=${local ? local.info.name : r.name}>${local ? pname(local) : autoShort(r.name)}</td><td className="nw">${r ? `v${r.version}・${roc(r.updated_at.slice(0, 10))}` : '—'}</td><td>${label}</td>
-          <td className="nw">${!r && local && html`<button className="b p" disabled=${dis} onClick=${() => run(() => onPush(local, false))}>上傳到雲端</button>`}
-            ${r && !local && html`<button className="b p" disabled=${dis} onClick=${() => run(() => onPull(id, false))}>下載到本機</button>`}
+        return html`<tr key=${id}><td title=${local ? local.info.name : r.name}>${local ? pname(local) : autoShort(r.name)}</td><td>${r ? `v${r.version}・${roc(r.updated_at.slice(0, 10))}` : '—'}</td><td className="nw">${label}</td>
+          <td className="nw">${!r && local && html`<button className="b" disabled=${dis} onClick=${() => run(() => onPush(local, false))}>上傳到雲端</button>`}
+            ${r && !local && html`<button className="b" disabled=${dis} onClick=${() => run(() => onPull(id, false))}>下載到本機</button>`}
             ${r && local && html`<button className="b" disabled=${dis} onClick=${() => run(() => onPull(id, true))}>下載雲端版</button> <button className="b" disabled=${dis} onClick=${() => run(() => onPush(local, true))}>以本機覆蓋雲端</button>`}</td></tr>`; })}</tbody></table></div>`
         : html`<div className="empty">尚無專案</div>`}`}
     ${err && html`<div role="status" className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}${adm && html`<${ArchiveAdmin} onClose=${() => setAdm(false)} />`}</${Modal}>`;
