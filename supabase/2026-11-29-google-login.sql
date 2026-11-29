@@ -176,5 +176,9 @@ do $$ declare f text; begin
   revoke all on function ironaudit_auth(boolean) from public, anon, authenticated;
 end $$;
 
--- 初始名單（待小雄提供）
--- insert into ironaudit_members(email, role, added_by) values ('someone@example.com', 'admin', 'migration');
+-- 初始名單：與共用雲端硬碟 RT_Driver 的成員相同（2026-11-29），管理員只有 brianh@xiaoxiong.page
+insert into ironaudit_members(email, role, added_by) values
+  ('brianh@xiaoxiong.page', 'admin', '初始名單'), ('azpl02211@gmail.com', 'member', '初始名單'),
+  ('skyline711219@gmail.com', 'member', '初始名單'), ('july77.lai@gmail.com', 'member', '初始名單'), ('448711@gmail.com', 'member', '初始名單'),
+  ('brian24032002@gmail.com', 'member', '初始名單'), ('wiopgmla18@gmail.com', 'member', '初始名單')
+on conflict (email) do nothing;
