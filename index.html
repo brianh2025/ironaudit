@@ -1446,7 +1446,7 @@ function Dashboard({p, C, go}) {
       <div className="track"><div className="lab"><span>實際</span><b>${pct(C.last?.cum)}</b></div>${bar(C.last?.cum, 'var(--acc)')}</div>
       <div className="track"><div className="lab"><span>預定</span><b>${pct(C.last?.sched)}</b></div>${bar(C.last?.sched, '#94a3b8')}</div>
       <div className="track"><div className="lab"><span>工期進度</span><b>${di.total ? Math.round(di.used / di.total * 100) : 0}%（第 ${di.used}／${di.total} 天）</b></div>${bar(di.total ? di.used / di.total : 0, '#cbd5e1')}</div>
-      ${Number.isFinite(gap) && gap < -0.05 && html`<div role="status" className="msg bad" style=${{marginBottom: 0}}>實際進度落後預定 ${(-gap * 100).toFixed(2)}%，已超過 5%，依規定應檢討趕工計畫。</div>`}
+      ${Number.isFinite(gap) && gap < -0.05 && html`<div role="status" className="msg bad" style=${{marginBottom: 0}}>進度落後 ${(-gap * 100).toFixed(2)}%，超過 5%，應檢討趕工計畫。</div>`}
     </div>
     <div className="tiles">
       ${T('本週查驗缺漏', A.miss + ' 項', A.miss ? 'bad' : 'ok', 'audit')}
@@ -1516,14 +1516,14 @@ function ImportTab({p, update}) {
     <input type="file" accept=${mode === 'all' ? '.xlsx,.xlsm,.xls' : '.xlsx,.xlsm,.xls,.pdf'} multiple=${!!multi} onChange=${e => { run(mode, e.target.files); e.target.value = ''; }} /></div>`;
   const ld = res?.logs ? Object.keys(res.logs.logs).sort() : [];
   return html`<div>
-    ${F('all', '① 一鍵匯入整合活頁簿', '既有的施工日誌整合活頁簿（含「契約詳細表」「工程項目」「記事」「出工機具」「工程資料」分頁）或本系統匯出、廠商填回的「整合連動版」，一次讀入工程資料、契約項目、預定進度與施工日誌。', false, 'Excel（整合活頁簿或整合連動版），一次讀入全部')}
+    ${F('all', '① 一鍵匯入整合活頁簿', '整合活頁簿（含契約詳細表、工程項目、記事、出工機具、工程資料分頁）或廠商填回的整合連動版。', false, 'Excel（整合活頁簿或整合連動版），一次讀入全部')}
     <div className="grid" style=${{gridTemplateColumns: 'repeat(auto-fill,minmax(min(320px,100%),1fr))'}}>
-      ${F('items', '② 契約詳細價目表（預算書）', 'Excel 或 PDF 皆可。自動尋找含「項次／項目及說明／單位／數量／單價」表頭的分頁；利潤管理費、營業稅自動判為比例項目（依前方項目完成比例分攤）。', false, 'Excel 或 PDF')}
-      <div className="card"><h2>③ 預定進度表</h2><div className="mute">Excel 或 PDF，或貼上兩欄</div><details className="mute" style=${{margin: '4px 0 8px'}}><summary>格式說明</summary>Excel 或 PDF 皆可（PDF 需先填開工日期以補年份）。自動辨識「累計預定進度」欄（直式）或「累計」列（橫式 10 日區塊）；只有 S 曲線圖、沒有數字的 PDF 讀不到。格式特殊時，可直接貼上兩欄：日期、累計預定%。</details>
+      ${F('items', '② 契約詳細價目表（預算書）', '自動找含「項次／項目及說明／單位／數量／單價」表頭的分頁；利潤管理費、營業稅判為比例項目。', false, 'Excel 或 PDF')}
+      <div className="card"><h2>③ 預定進度表</h2><div className="mute">Excel 或 PDF，或貼上兩欄</div><details className="mute" style=${{margin: '4px 0 8px'}}><summary>格式說明</summary>自動辨識「累計預定進度」欄或「累計」列；PDF 需先填開工日期，只有 S 曲線圖的讀不到。</details>
         <input type="file" accept=".xlsx,.xlsm,.xls,.pdf" onChange=${e => { run('schedule', e.target.files); e.target.value = ''; }} />
         <textarea aria-label="貼上預定進度（日期與累計百分比）" style=${{width: '100%', marginTop: '8px'}} placeholder=${'115/08/12\t1.25\n115/08/22\t3.80'} value=${paste} onChange=${e => setPaste(e.target.value)} />
         <button className="b" onClick=${() => { const pts = parsePastedSchedule(paste); if (!pts.length) return alert('讀不到「日期＋百分比」資料'); setRes({mode: 'schedule', files: ['貼上資料'], schedule: {sheet: '貼上', how: '手動貼上', points: pts}}); }}>解析貼上內容</button></div>
-      ${F('logs', '④ 廠商施工日誌', '支援：整合活頁簿（工程項目矩陣＋記事＋出工機具）、本系統整合連動版、一日一頁的「公共工程施工日誌」Excel，或廠商提供的施工日誌 PDF（文字型，可多檔、一檔多日；掃描影像檔需先 OCR）。工項以名稱、單價、單位對應契約項目。', true, 'Excel 或 PDF，可多檔')}
+      ${F('logs', '④ 廠商施工日誌', '整合活頁簿、整合連動版、一日一頁的施工日誌 Excel，或文字型 PDF（掃描檔需先 OCR）。工項依名稱、單價、單位對應契約項目。', true, 'Excel 或 PDF，可多檔')}
     </div>
     ${busy && html`<div role="status" className="msg warn">${busy}</div>`}
     ${res && html`<${Modal} title="匯入預覽" onClose=${() => setRes(null)}>
@@ -1532,7 +1532,7 @@ function ImportTab({p, update}) {
         <div className="mute">${Object.entries(res.info).map(([k, v]) => `${INFO_LABEL[k] || k}：${k === 'startDate' ? roc(v) : v}${p.info[k] && p.info[k] != v ? `（原 ${k === 'startDate' ? roc(p.info[k]) : p.info[k]}）` : ''}`).join('｜')}</div>`}
       ${res.items && html`<h3><label><input type="checkbox" checked=${pick.items} onChange=${e => setPick({...pick, items: e.target.checked})} /> 契約項目：${res.items.items.length} 項（分頁「${res.items.sheet}」）</label></h3>
         <div className="mute">計量項目合計 ${money(res.items.items.filter(x => x.kind === 'normal').reduce((s, x) => s + x.qty * x.price, 0))} 元；比例項目：${res.items.items.filter(x => x.kind === 'ratio').map(x => x.name).join('、') || '無'}；預設需查驗 ${res.items.items.filter(x => x.inspect).length} 項</div>
-        ${p.items.length > 0 && html`<div role="status" className="msg warn">將取代現有 ${p.items.length} 個契約項目（同代碼項目保留「需查驗／類型」設定）。</div>`}`}
+        ${p.items.length > 0 && html`<div role="status" className="msg warn">將取代現有 ${p.items.length} 個契約項目（同代碼保留「需查驗／類型」）。</div>`}`}
       ${res.schedule && html`<h3><label><input type="checkbox" checked=${pick.schedule} onChange=${e => setPick({...pick, schedule: e.target.checked})} /> 預定進度：${res.schedule.points.length} 個點（${res.schedule.sheet}／${res.schedule.how}）</label></h3>
         <div className="mute">${roc(res.schedule.points[0].date)} ${pct(res.schedule.points[0].cum)} → ${roc(res.schedule.points.at(-1).date)} ${pct(res.schedule.points.at(-1).cum)}</div>`}
       ${res.logs && html`<h3><label><input type="checkbox" checked=${pick.logs} onChange=${e => setPick({...pick, logs: e.target.checked})} /> 施工日誌：${ld.length} 天（${roc(ld[0])}～${roc(ld.at(-1))}）</label></h3>
@@ -1549,7 +1549,7 @@ function ImportTab({p, update}) {
 /* 名稱對不到的工項：列出建議對應，使用者確認後併入並記住 */
 function UnmatchedMap({list, items, amap, setAmap}) {
   const g = {}; list.forEach(u => { const k = norm(u.name); (g[k] = g[k] || {name: u.name, unit: u.unit, q: 0, days: new Set()}); g[k].q += u.q; g[k].days.add(u.date); });
-  return html`<div role="status" className="msg warn"><b>以下名稱與契約項目不完全相同，請確認對應（選好後按確認匯入，下次會自動對應）：</b>
+  return html`<div role="status" className="msg warn"><b>以下名稱與契約項目不同，請選擇對應（下次自動套用）：</b>
     <table style=${{marginTop: '6px', background: '#fff'}}><thead><tr><th>日誌上的名稱</th><th>單位</th><th className="n">合計數量</th><th className="n">天數</th><th>對應契約項目</th></tr></thead><tbody>
     ${Object.entries(g).map(([k, x]) => html`<tr key=${k}><td>${x.name}</td><td>${x.unit}</td><td className="n">${fmtQ(x.q)}</td><td className="n">${x.days.size}</td>
       <td><select style=${{maxWidth: '360px'}} value=${amap[k] || ''} onChange=${e => setAmap({...amap, [k]: e.target.value})}><option value="">（不匯入）</option>
@@ -1574,7 +1574,7 @@ function ContractTab({p, C, update}) {
   const total = p.items.reduce((s, x) => s + x.qty * x.price, 0);
   return html`<div className="card"><div className="row" style=${{justifyContent: 'space-between'}}><h2>契約詳細價目表（${p.items.length} 項）</h2>
     <div className="row"><span className="mute">複價合計 ${money(total)}</span><label><input type="checkbox" checked=${onlyI} onChange=${e => setOnlyI(e.target.checked)} /> 只看需查驗</label></div></div>
-    <div className="mute" style=${{marginBottom: '6px'}}>「需查驗」決定每週稽核要檢核的工項；「比例」項目（利潤管理費、營業稅）不填每日數量，依其前方各項目完成比例自動分攤。</div>
+    <div className="mute" style=${{marginBottom: '6px'}}>「需查驗」工項列入每週稽核；「比例」項目依前方項目完成比例自動分攤。</div>
     ${p.items.length ? html`<div className="tw"><table><thead><tr><th>代碼</th><th>項次</th><th>項目及說明</th><th>單位</th><th className="n">數量</th><th className="n">單價</th><th className="n">複價</th><th>類型</th><th>需查驗</th><th className="n">累計完成</th><th className="n">完成率</th><th>查驗次數</th></tr></thead><tbody>
       ${rows.flatMap(it => { const out = []; if (it.group !== g) { g = it.group; const gi = rows.filter(x => x.group === it.group), gk = it.group; out.push(html`<tr className="g" key=${'g' + it.code} style=${{cursor: 'pointer'}} onClick=${() => setGopen({...gopen, [gk]: !gopen[gk]})}><td>${gopen[gk] ? '▼' : '▶'}</td><td>${it.gseq}</td><td colSpan="10">${it.group}<span className="mute">　${gi.length} 項　${money(gi.reduce((a, x) => a + x.qty * x.price, 0))}</span></td></tr>`); }
         if (!gopen[it.group]) return out;
@@ -1659,14 +1659,14 @@ function InspectionTab(props) {
     {k: 'result', label: '查驗結果', type: 'select', options: ['', '合格', '有條件合格', '不合格', '待複查']},
     {k: 'fixDone', label: '缺失改善完成日', type: 'date', show: r => r.result === '不合格' || r.result === '有條件合格'},
     {k: 'defect', label: '缺失內容／改善要求', type: 'textarea', show: r => r.result === '不合格' || r.result === '有條件合格'},
-    {k: 'testNeed', label: '試驗會驗', type: 'check', hint: '廠商日誌載明有辦理取樣／試驗會驗（取得報告後回填報告編號）'},
+    {k: 'testNeed', label: '試驗會驗', type: 'check', hint: '有辦理取樣／試驗會驗'},
     {k: 'testName', label: '試驗項目', list: TESTS, show: r => r.testNeed}, {k: 'sampleDate', label: '取樣／會驗日期', type: 'date', show: r => r.testNeed},
     {k: 'reportNo', label: '試驗報告編號（取得報告後回填）', show: r => r.testNeed}, {k: 'reportDate', label: '報告日期', type: 'date', show: r => r.testNeed},
     {k: 'testResult', label: '試驗結果', type: 'select', options: ['', '合格', '不合格'], show: r => r.testNeed}];
   const cols = [['日期', r => roc(r.date)], ['表單號', r => r.no], ['類別', r => r.type, true], ['工項', r => itemCell(p, r)], ['工項全名', r => itemNames(p, r.items).join('、') || '—', true, '', 'm'], ['位置', r => r.location, true], ['結果', r => resTag(r.result)],
     ['試驗報告', r => r.testNeed ? (r.reportNo ? html`<span className="tag ok">${r.reportNo}</span>` : html`<span className="tag warn">待回填</span>`) : '']];
   return html`<${RecordTab} ...${props} listKey="inspections" title="查驗紀錄" groupable=${true} fields=${fields} cols=${cols} defaults=${{type: '施工查驗', items: [], result: ''}} prefixKey=${r => formPrefix(props.p, r, 'inspections')}
-    note="材料查驗以「進場查驗」填報；廠商日誌若載明有辦理會驗，勾選「試驗會驗」，待取得報告後，在該批材料「進場日」的進場查驗單回填報告編號、報告日期、試驗結果（「試驗回填」頁會列出待回填項目）。工項請勾選契約項目，每週稽核會據此比對施工日誌。「帶入當日施工項目」會依查驗日期帶出當天施工日誌有數量的需查驗工項。" />`;
+    note="有試驗會驗者，取得報告後到「試驗回填」頁回填。工項勾選後，每週稽核據此比對日誌。" />`;
 }
 /* ================= 表單範本：上傳實際表單（Excel／Word），點選儲存格對應系統欄位，列印時沿用範本版面並填入紀錄 ================= */
 const REQ_GROUPS = ['施工查驗申請單', '材料查驗申請單']; // 工程查驗申請單（表 6-1）的範本類別：與抽查單連動、各有自己的範本
@@ -1839,7 +1839,7 @@ function PdfFields({c, fields, patch}) {
       <button className="b" onClick=${async () => { const page = await rotateImg(c.page); patch(x => ({...x, page, fields: []})); }}>旋轉 90°（會清除已放置欄位）</button>
       <button className="b" disabled=${!cv || !c.fields.length} title="依頁面影像上的格線，重新設定每個欄位的寬度，讓文字不超出儲存格" onClick=${() => patch(x => ({...x, fields: x.fields.map(f => { const w = fieldWallW(cv, f, x.size, x.page); return w ? {...f, w} : f; })}))}>貼齊格線</button>
       <button className="b" onClick=${() => patch(x => ({...x, fields: []}))}>清除全部</button></div>
-    <div className="mute">選好欄位後，在頁面上<b>拖曳框出該欄位的範圍</b>（文字會在框的寬度內自動換行）；只點一下＝從該點到右側儲存格框線（「貼齊格線」可一次重設全部欄位的寬度）。同一欄位再框一次＝重設；點藍色框可移除。已放置 ${c.fields.length} 個。</div>
+    <div className="mute">選好欄位後<b>拖曳框出範圍</b>，點一下＝延伸到右側框線；點藍框可移除。已放置 ${c.fields.length} 個。</div>
     <div style=${{maxHeight: '60vh', overflow: 'auto', background: '#eee', marginTop: '6px'}}>
       <div style=${{position: 'relative', containerType: 'inline-size', cursor: cur ? 'crosshair' : 'default', userSelect: 'none', fontFamily: fontOf(c)}}
         onMouseDown=${e => { if (!cur) return; const [x, y] = pos(e); setDrag({x0: x, y0: y, x1: x, y1: y}); }}
@@ -1859,14 +1859,14 @@ function TplEditor({init, onSave, onClose}) {
   const regroup = g => { const kk = kindOf(g), fl = kk ? [...FORM_BASE, ...FORM_FIELDS[kk]] : [];
     patch(c => ({...c, group: g, ...(!pdf && kk && !Object.keys(c.map || {}).length ? {map: suggestMap(c.tables, fl)} : {})})); };
   return html`<${Modal} title=${init.id ? '編輯表單範本' : `表單範本對應（共 ${cands.length} 份）`} onClose=${onClose}>
-    <div className="mute">${pdf ? 'PDF 範本：選好欄位後在頁面上點選要填入的位置。' : '在表格中點選要填入資料的儲存格，再選擇對應的系統欄位（藍色＝已對應）。'}已依欄位名稱自動建議，請檢查並修正；未指定類別的範本不會儲存。</div>
+    <div className="mute">${pdf ? '選好欄位後，點選頁面上要填入的位置。' : '點選儲存格，再選系統欄位（藍色＝已對應）。'}已自動建議，請檢查；須指定類別才會儲存。</div>
     <div className="row" style=${{margin: '8px 0'}}>
       ${cands.length > 1 && html`<label>範本 <select value=${ci} onChange=${e => { setCi(+e.target.value); setSel(null); }}>${cands.map((c, i) => html`<option key=${c.id} value=${i}>${i + 1}. ${c.name}（${c.group || '未指定'}）</option>`)}</select></label>`}
       <label>字型 <select value=${cand.font || '標楷體'} onChange=${e => patch(c => ({...c, font: e.target.value}))}>${Object.keys(FONT_STACKS).map(f => html`<option key=${f}>${f}</option>`)}</select></label>
       <label>所屬類別 <select value=${cand.group} onChange=${e => regroup(e.target.value)}><option value="">（請選擇）</option>${GROUP_OPTIONS().map(g => html`<option key=${g}>${g}</option>`)}</select></label>
       ${!pdf && html`<button className="b" disabled=${!k} onClick=${() => patch(c => ({...c, map: suggestMap(c.tables, fields)}))}>重新自動建議</button>
         <button className="b" onClick=${() => patch(c => ({...c, map: {}}))}>清除對應</button>`}</div>
-    ${preFields.length > 0 && html`<div className="card" style=${{margin: '6px 0'}}><b>此頁預填文字</b><span className="mute">（多頁範本每一頁可不同；留空＝用紀錄本身的內容。紀錄已自行修改的內容優先）</span>
+    ${preFields.length > 0 && html`<div className="card" style=${{margin: '6px 0'}}><b>此頁預填文字</b><span className="mute">（留空＝用紀錄內容）</span>
       ${preFields.map(f => html`<label key=${f} className="f wide">${f}${placed.includes(f) ? '' : '（此頁尚未放置／對應這個欄位，需先放置才會印出）'}<textarea rows="2" value=${cand.pre?.[f] || ''} onChange=${ev => patch(c => ({...c, pre: {...c.pre, [f]: ev.target.value}}))} /></label>`)}</div>`}
     ${pdf ? html`<${PdfFields} key=${cand.id} c=${cand} fields=${fields} patch=${patch} />` : html`
       ${sel && cand.tables[st]?.rows[sr]?.[sc] && html`<div role="status" className="msg warn row">已選儲存格：「${cand.tables[st].rows[sr][sc].t || '（空白）'}」 對應欄位：
@@ -1990,7 +1990,7 @@ function ScanModal({update, e, onClose}) {
       rec({name: f.name, type: f.type || 'application/pdf', size: f.size, data, at: todayISO()}); } catch (er) { alert(er.message); } finally { setBusy(false); } };
   const open = () => { const b64 = r.scan.data.split(',')[1], u8 = Uint8Array.from(atob(b64), c => c.charCodeAt(0)), url = URL.createObjectURL(new Blob([u8], {type: r.scan.type})); window.open(url, '_blank'); setTimeout(() => URL.revokeObjectURL(url), 60000); };
   return html`<${Modal} title=${`掃描檔：${r.no || ''}（${roc(r.date)}）`} onClose=${onClose}>
-    <div className="mute">勾稽前必須先上傳這張表單簽核完成的掃描檔（PDF、JPG、PNG，單檔 15 MB 內）。掃描檔存在這個專案的資料裡，匯出 JSON 備份時會一併帶出。</div>
+    <div className="mute">勾稽前須上傳簽核完成的掃描檔（PDF、JPG、PNG，15 MB 內）。</div>
     ${r.scan ? html`<div role="status" className="msg ok" style=${{margin: '8px 0'}}>📎 ${r.scan.name}（${fmtSize(r.scan.size)}，${roc(r.scan.at)} 上傳）</div>` : html`<div role="status" className="msg warn" style=${{margin: '8px 0'}}>尚未上傳掃描檔，不能勾稽</div>`}
     <div className="row"><label className="b p">${busy ? '讀取中…' : r.scan ? '更換掃描檔' : '上傳掃描檔'}<input type="file" hidden accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" disabled=${busy || !!r.checked} onChange=${pick} /></label>
       ${r.scan && html`<button className="b" onClick=${open}>開啟檢視</button><button className="b d" disabled=${!!r.checked} title=${r.checked ? '已勾稽，要先取消勾稽才能移除' : ''} onClick=${() => { if (confirm('移除這張表單的掃描檔？')) rec(null); }}>移除</button>`}
@@ -2070,7 +2070,7 @@ function FreqModal({p, update, onClose, groups: GL = NEW_FORM_GROUPS, regen0 = f
   const set = (g, k, v) => setCfg(c => ({...c, [g]: {...c[g], [k]: v}}));
   const plans = Object.fromEntries(GL.map(([g]) => [g, freqPlan(p, g, cfg[g].unit, cfg[g].n, upto, regen, cfg[g].wd, av, cfg[g].nth)])), sum = GL.reduce((a, [g]) => a + (cfg[g].on ? plans[g].todo.length : 0), 0), nDel = GL.reduce((a, [g]) => a + (cfg[g].on ? plans[g].del.length : 0), 0);
   const noStart = !p.info.startDate;
-  const run = () => { if (regen && nDel && !confirm(`將刪除 ${nDel} 張「自動產生、尚未修改、未勾稽」的空白表單，並依目前的開工日、工期與頻率新增 ${sum} 張。\n已修改或已勾稽的表單不會動。確定重新產生？`)) return;
+  const run = () => { if (regen && nDel && !confirm(`將刪除 ${nDel} 張未修改的自動產生表單，再依目前條件新增 ${sum} 張？\n已修改或已勾稽的不受影響。`)) return;
     update(d => { d.formFreq = cfg; d.formAvoid = avoidTxt;
     for (const [g, k, kind] of GL) { if (!cfg[g].on) continue; const def = d.formDefaults?.[g] || {};
       if (regen) { const del = new Set(freqPlan(d, g, cfg[g].unit, cfg[g].n, upto, true, cfg[g].wd, av, cfg[g].nth).del.map(r => r.id)); d[k] = d[k].filter(r => !del.has(r.id)); }
@@ -2079,10 +2079,10 @@ function FreqModal({p, update, onClose, groups: GL = NEW_FORM_GROUPS, regen0 = f
           : {id: uid(), date: q.date, cat: kind, title: def.title || kind + '檢查表', result: '', note: def.note || '', auto: true};
         r.autoSig = autoSig(r); r.no = nextNo(d, d[k], formPrefix(d, r, k)); d[k].push(r); } } }); onClose(sum, nDel); };
   return html`<${Modal} title="依頻率產生空白表單" onClose=${() => onClose(0)}>
-    <div className="mute">從開工日起，依各表單的頻率，為每個期間（週＝週一至週日，月＝日曆月）各產生一張空白表單並自動編號（週表單日期預設取週二，可改週一、週四、週五；月表單預設取每月第 2 個週二，可改第幾個、週幾；日期一律避開週三、週末與國定假日；之後都可逐張修改）；該期間已有同類表單者不重複產生。技師督導的督導技師／內容會帶入上次記住的預填內容。</div>
+    <div className="mute">從開工日起，每週／每月各產生一張空白表單並編號，避開週三、週末與國定假日；已有表單的期間不重複產生。</div>
     ${noStart && html`<div role="status" className="msg bad">請先在「設定」填寫開工日期與契約工期。</div>`}
-    <div className="row" style=${{margin: '8px 0'}}><label><input type="checkbox" checked=${regen} onChange=${e => setRegen(e.target.checked)} /> <b>重新產生</b>（開工日、工期、展延或頻率改了之後使用）</label><label>產生到 <select value=${upto} onChange=${e => setUpto(e.target.value)}><option value="end">完工日（${p.info.startDate ? roc(freqEnd(p, 'end')) : '—'}）</option><option value="today">今天（${roc(todayISO())}）</option></select></label></div>
-    <div className="row" style=${{margin: '8px 0'}}><label style=${{flex: 1}}>額外避開的日期（平日、週三、週末與國定假日本來就會避開）<input style=${{width: '100%'}} placeholder="例：7/1、9/1、10/1（每年都避開）或 115/7/1（只避開該年），逗號分隔" value=${avoidTxt} onChange=${e => setAvoidTxt(e.target.value)} /></label></div>
+    <div className="row" style=${{margin: '8px 0'}}><label><input type="checkbox" checked=${regen} onChange=${e => setRegen(e.target.checked)} /> <b>重新產生</b>（條件改變後）</label><label>產生到 <select value=${upto} onChange=${e => setUpto(e.target.value)}><option value="end">完工日（${p.info.startDate ? roc(freqEnd(p, 'end')) : '—'}）</option><option value="today">今天（${roc(todayISO())}）</option></select></label></div>
+    <div className="row" style=${{margin: '8px 0'}}><label style=${{flex: 1}}>額外避開的日期<input style=${{width: '100%'}} placeholder="例：7/1（每年）、115/7/1（僅當年）" value=${avoidTxt} onChange=${e => setAvoidTxt(e.target.value)} /></label></div>
     ${av.bad.length > 0 && html`<div role="status" className="msg bad">看不懂這些日期：${av.bad.join('、')}</div>`}
     <div className="tw"><table><thead><tr><th></th><th>表單</th><th>頻率</th><th className="n">期間數</th><th className="n">${regen ? '保留' : '已涵蓋'}</th>${regen ? html`<th className="n">將刪除</th>` : ''}<th className="n">將新增</th></tr></thead><tbody>
       ${GL.map(([g]) => html`<tr key=${g}><td><input type="checkbox" checked=${cfg[g].on} onChange=${e => set(g, 'on', e.target.checked)} /></td><td>${g}</td>
@@ -2099,7 +2099,7 @@ function PrintTab({p, update, only, pick, clearPick}) {
   const [sel, setSel] = useState(() => new Set()), [opened, setOpened] = useState(() => new Set()), [from, setFrom] = useState(''), [to, setTo] = useState(''), [q, setQ] = useState('');
   const tplFor = g => { const A = (p.formTemplates || []).filter(t => t.tables || t.page); return A.some(t => t.group === g) || A.some(t => t.group === g.split('－')[0]); };
   const doPrint = async ents => { const miss = {}; ents.forEach(e => { if (!tplFor(e.g)) miss[e.g] = (miss[e.g] || 0) + 1; }); const ks = Object.keys(miss); // 沒有對應範本的類別會改用系統預設版面，列印前警告
-    if (ks.length && !confirm(`以下類別沒有對應的表單範本，會改用系統預設版面列印（不是你上傳的範本版面）：\n${ks.map(g => `．${g}（${miss[g]} 張）`).join('\n')}\n\n請先在上方「表單範本」上傳對應範本；仍要以預設版面列印請按「確定」。`)) return; if (p.settings.hand) await ensureHandFont().catch(() => {}); window.print(); };
+    if (ks.length && !confirm(`以下類別沒有範本，將用系統預設版面列印：\n${ks.map(g => `．${g}（${miss[g]} 張）`).join('\n')}\n\n仍要列印嗎？`)) return; if (p.settings.hand) await ensureHandFont().catch(() => {}); window.print(); };
   useEffect(() => { if (pick?.length) { setSel(new Set(pick)); setStat('all'); clearPick(); setTimeout(() => doPrint(pick.map(id => p.inspections.find(r => r.id === id)).filter(Boolean).map(r => ({g: docGroup(p, r, 'inspections')}))), 600); } }, [pick]); // 稽核頁「列印所有缺漏表單」：帶入已建立的表單並直接開啟列印
   const groups = PRINT_KINDS.filter(([g]) => inScope(g)).flatMap(([g, k, f]) => {
     const list = p[k].filter(f).filter(r => (!from || r.date >= from) && (!to || r.date <= to))
@@ -2121,7 +2121,7 @@ function PrintTab({p, update, only, pick, clearPick}) {
   const isShut = k => !opened.has(k) && !q; // 年、月預設收合；搜尋時全部展開
   const togShut = keys => setOpened(s => { const n = new Set(s); const close = keys.some(k => !isShut(k)); keys.forEach(k => close ? n.delete(k) : n.add(k)); return n; });
   const tog = (ids, on) => setSel(s => { const n = new Set(s); ids.forEach(id => on ? n.add(id) : n.delete(id)); return n; });
-  const mark = (list0, on) => { let list = list0; if (on) { list = list0.filter(e => e.r.scan); const miss = list0.length - list.length; if (miss) alert(list.length ? `有 ${miss} 張還沒上傳掃描檔，不能勾稽，已略過；其餘 ${list.length} 張繼續。` : `${miss > 1 ? `這 ${miss} 張` : '這張'}表單還沒上傳掃描檔，不能勾稽。請先按「掃描檔」上傳簽核完成的掃描檔。`); } if (!list.length) return; if (!confirm(on ? `勾稽 ${list.length} 張表單？勾稽後不能再列印，要重印須先取消勾稽。` : `取消 ${list.length} 張表單的勾稽？取消後即可再次列印。`)) return;
+  const mark = (list0, on) => { let list = list0; if (on) { list = list0.filter(e => e.r.scan); const miss = list0.length - list.length; if (miss) alert(list.length ? `略過 ${miss} 張未上傳掃描檔的表單，其餘 ${list.length} 張繼續。` : `${miss > 1 ? `這 ${miss} 張` : '這張'}表單還沒上傳掃描檔，不能勾稽。`); } if (!list.length) return; if (!confirm(on ? `勾稽 ${list.length} 張表單？勾稽後不能列印。` : `取消 ${list.length} 張表單的勾稽？`)) return;
     update(d => { for (const e of list) { const r = d[e.k].find(x => x.id === e.r.id); if (r) { r.checked = on; r.checkedAt = on ? todayISO() : ''; } } }); if (on) setSel(s => { const n = new Set(s); list.forEach(e => n.delete(e.r.id)); return n; }); };
   const desc = e => e.k === 'inspections' ? [itemNames(p, e.r.items).join('、'), e.r.location, e.r.content].filter(Boolean).join('｜') : e.k === 'supervisions' ? [e.r.person, e.r.content].filter(Boolean).join('｜') : [e.r.title, e.r.note].filter(Boolean).join('｜');
   return html`<div>
@@ -2132,13 +2132,13 @@ function PrintTab({p, update, only, pick, clearPick}) {
             if (bad.length) alert('以下檔案讀取失敗：\n' + bad.join('\n')); if (cands.length) setEd({cands}); else if (!bad.length) alert('檔案中找不到可用的表格'); }
           finally { setBusy(false); } }} /></label></div>
       ${tplOpen && html`<div style=${{marginTop: '8px'}}>
-        <div className="mute">上傳實際使用的空白表單（可一次選多個 PDF、Excel、Word）：在表格或頁面上點選位置，指定要填入的系統欄位；之後列印該類別會沿用範本版面並自動填入紀錄。每個類別保留一份，重新上傳會整組取代；多頁範本每頁各印一頁。</div>
+        <div className="mute">上傳空白表單（PDF、Excel、Word），點選位置對應欄位，列印時自動套用。重新上傳會取代該類別範本。</div>
         ${tpls.length ? html`<div className="tw" style=${{marginTop: '6px'}}><table><thead><tr><th>表單類別</th><th>範本頁</th><th>格式</th><th className="n">已對應欄位</th><th>來源檔案</th><th style=${{width: '1%'}}></th></tr></thead><tbody>
           ${tpls.map((t, i) => html`<tr key=${t.id}><td>${i && tpls[i - 1].group === t.group ? '' : html`<span className="tag">${t.group}</span>`}</td><td>${t.name}</td><td className="mute">${t.page ? 'PDF' : 'Excel／Word'}</td><td className="n">${t.page ? t.fields.length : Object.keys(t.map).length}</td><td className="mute">${t.file}</td>
             <td className="nw"><button className="b s" onClick=${() => setEd({id: t.id, cands: [t]})}>編輯對應</button> <button className="b s" onClick=${() => { if (confirm(`移除範本「${t.group}／${t.name}」？`)) update(d => { d.formTemplates = d.formTemplates.filter(x => x.id !== t.id); }); }}>移除</button></td></tr>`)}</tbody></table></div>` : html`<div className="empty">尚未上傳範本，列印時使用系統預設版面</div>`}</div>`}
     </div>
     ${!only && html`<div className="card noprint"><h2 style=${{margin: '0 0 8px'}}>查驗申請單範本</h2>
-      <div className="mute">施工查驗申請單、材料查驗申請單各自上傳範本（Excel／Word／PDF），在範本上點選位置對應欄位（申請單編號、申請日期、檢驗(查)項目、依據規定、位置、預定時間、樣品…）。列印申請單時，沒上傳範本的類別使用系統預設版面。</div>
+      <div className="mute">未上傳範本的申請單用系統預設版面列印。</div>
       ${REQ_GROUPS.map(g => { const ts = (p.formTemplates || []).filter(t => (t.tables || t.page) && t.group === g);
         return html`<div key=${g} className="row" style=${{marginTop: '8px'}}><b style=${{minWidth: '120px'}}>${g}</b>
           <span className=${ts.length ? 'tag ok' : 'tag'}>${ts.length ? `已上傳 ${ts.length} 頁` : '未上傳（預設版面）'}</span>${ts.length > 0 && html`<span className="mute">${ts[0].file}</span>`}
@@ -2148,7 +2148,7 @@ function PrintTab({p, update, only, pick, clearPick}) {
     ${NFG.length ? html`<div className="card noprint"><h2 style=${{margin: '0 0 8px'}}>新增與產生表單</h2>
       <div className="row"><b style=${{minWidth: '84px'}}>新增單張</b>${NFG.map(([g]) => html`<button key=${g} className="b" onClick=${() => setNf(g)}>＋ ${g.replace(/紀錄表|表單|紀錄/g, '')}</button>`)}<span className="mute">填日期與內容後自動編號，可直接儲存並列印</span></div>
       ${NFG.some(([g]) => g !== '查核及團體督導紀錄') && html`<div className="row" style=${{marginTop: '8px'}}><b style=${{minWidth: '84px'}}>批次產生</b><button className="b p" onClick=${() => setFq('gen')}>依頻率產生空白表單…</button>
-        <button className="b" title="開工日、工期、展延或頻率改了之後，刪除未修改的自動產生表單並依新條件補齊" onClick=${() => setFq('regen')}>重新產生…</button><span className="mute">依開工日與頻率補齊各期間的空白表單；條件改變後用「重新產生」</span></div>`}</div>` : null}
+        <button className="b" title="開工日、工期、展延或頻率改了之後，刪除未修改的自動產生表單並依新條件補齊" onClick=${() => setFq('regen')}>重新產生…</button><span className="mute">條件改變後用「重新產生」</span></div>`}</div>` : null}
     ${fq && html`<${FreqModal} p=${p} update=${update} groups=${NFG.filter(([g]) => g !== '查核及團體督導紀錄')} regen0=${fq === 'regen'} onClose=${(n, del) => { setFq(null); if (n || del) alert(del ? `已刪除 ${del} 張未修改的自動產生表單，新增 ${n} 張。` : `已新增 ${n} 張空白表單，可在下方清單勾選後列印。`); }} />`}
     ${scanEnt && html`<${ScanModal} update=${update} e=${scanEnt} onClose=${() => setScanOf(null)} />`}
     ${edit && html`<${EditFormModal} p=${p} update=${update} e=${edit} onClose=${() => setEdit(null)} />`}
@@ -2161,13 +2161,13 @@ function PrintTab({p, update, only, pick, clearPick}) {
           <label>起 <input type="date" value=${from} onChange=${e => setFrom(e.target.value)} /></label><label>迄 <input type="date" value=${to} onChange=${e => setTo(e.target.value)} /></label>
           <select value=${stat} onChange=${e => setStat(e.target.value)} aria-label="勾稽狀態"><option value="all">全部</option><option value="todo">未勾稽</option><option value="done">已勾稽</option></select>
           <button className="b" onClick=${() => togShut(allMonths)} title="依月份收合或展開所有清單">${allMonths.length && allMonths.every(isShut) ? '全部展開' : '全部收合'}</button>
-          ${!only && gapN > 0 && html`<button className="b d" title="刪除「列印所有缺漏表單」自動產生、尚未填寫結果、未勾稽也沒有掃描檔的查驗單" onClick=${() => { if (!confirm(`刪除 ${gapN} 張自動補漏產生的查驗單？\n只刪除結果空白、未勾稽、沒有掃描檔者；刪除後這些日期會重新列為缺漏，表單號可再被預編使用。`)) return; const ids = new Set(p.inspections.filter(r => isGapForm(p, r)).map(r => r.id)); update(d => { d.inspections = d.inspections.filter(r => !ids.has(r.id)); }); setSel(s => { const n = new Set(s); ids.forEach(i => n.delete(i)); return n; }); }}>刪除自動補漏（${gapN}）</button>`}
+          ${!only && gapN > 0 && html`<button className="b d" title="刪除「列印所有缺漏表單」自動產生、尚未填寫結果、未勾稽也沒有掃描檔的查驗單" onClick=${() => { if (!confirm(`刪除 ${gapN} 張自動補漏的查驗單？\n只刪結果空白、未勾稽、無掃描檔者，這些日期會重新列為缺漏。`)) return; const ids = new Set(p.inspections.filter(r => isGapForm(p, r)).map(r => r.id)); update(d => { d.inspections = d.inspections.filter(r => !ids.has(r.id)); }); setSel(s => { const n = new Set(s); ids.forEach(i => n.delete(i)); return n; }); }}>刪除自動補漏（${gapN}）</button>`}
           <button className="b" onClick=${() => tog(ok.map(e => e.r.id), true)}>全選</button><button className="b" onClick=${() => setSel(new Set())}>全不選</button>
           <button className="b" disabled=${!picked.length} title="需先上傳掃描檔；標記為已勾稽後不能再列印" onClick=${() => mark(picked, true)}>勾稽已選（${picked.length}）</button>
           ${!only && html`<label className="b" title="預填欄位改用手寫風格字體並加「測試對照」浮水印，抽查結果與缺失改善欄留白；僅供版面對照測試" style=${{cursor: 'pointer'}}><input type="checkbox" checked=${!!p.settings.hand} onChange=${ev => { const on = ev.target.checked; if (on) ensureHandFont().catch(() => {}); update(d => { d.settings.hand = on; }); }} /> 手寫字體對照</label>`}
           ${!only && html`<button className="b" disabled=${!reqPick.length} title="列印已選施工抽查紀錄表對應的工程查驗申請單（編號自動依序編列，之後與抽查單連動）" onClick=${printReq}>列印申請單（${reqPick.length}）</button>`}
           <button className="b p" disabled=${!picked.length} onClick=${() => { if (picked.length) doPrint(picked); }}>列印已選（${picked.length}）</button></div></div>
-      <div className="mute" style=${{marginBottom: '8px'}}>依表單類別列出本專案所有查驗、督導、查核與職安衛／環保／交維／防汛紀錄，勾選後按「列印已選」，每張表單各印一頁（可在列印視窗選「另存為 PDF」）。已勾稽的表單（核對完成）不能再列印，也不會被「全選」選到；要重印請先取消勾稽。</div>
+      <div className="mute" style=${{marginBottom: '8px'}}>勾選後按「列印已選」，每張一頁（可另存 PDF）。已勾稽的表單不能列印。</div>
       ${groups.length ? groups.map(({g, list}) => { const ok2 = list.filter(e => !e.r.checked), on = ok2.filter(e => sel.has(e.r.id)).length;
         return html`<div key=${g} style=${{marginBottom: '10px'}}>
           <h3><label><input type="checkbox" disabled=${!ok2.length} checked=${!!ok2.length && on === ok2.length} ref=${el => el && (el.indeterminate = on > 0 && on < ok2.length)} onChange=${ev => tog(ok2.map(e => e.r.id), ev.target.checked)} /> ${g}（${on}/${ok2.length}${ok2.length < list.length ? `，已勾稽 ${list.length - ok2.length}` : ''}）</label></h3>
@@ -2245,11 +2245,11 @@ function StdApply({p, update, onClose}) {
   const tog = (set, setter, k) => setter(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
   const picked = list.filter(x => !skip.has(x.r.id) && x.hits.some(h => !off.has(x.r.id + h.id)));
   return html`<${Modal} title="依材料檢驗標準判定試驗" onClose=${onClose}>
-    <div className="mute">列出尚未標「需試驗」、且材料與標準相符的材料查驗。取消勾選＝不套用該筆或該項試驗。套用後會標為需試驗、帶入試驗項目與取樣日期，之後在「試驗回填」填報告編號。</div>
+    <div className="mute">列出與標準相符、尚未標「需試驗」的材料查驗；取消勾選＝不套用。</div>
     ${list.length ? html`<div className="tw" style=${{maxHeight: '55vh', overflow: 'auto'}}><table><thead><tr><th></th><th>日期</th><th>表單號</th><th>內容</th><th>標準要求的試驗（抽查頻率）</th></tr></thead><tbody>
       ${list.map(({r, hits}) => html`<tr key=${r.id}><td><input type="checkbox" checked=${!skip.has(r.id)} onChange=${() => tog(skip, setSkip, r.id)} /></td><td className="nw">${roc(r.date)}</td><td className="nw">${r.no}</td><td>${shortText(r.content || '')}</td>
         <td>${hits.map(h => html`<div key=${h.id}><label><input type="checkbox" checked=${!off.has(r.id + h.id)} disabled=${skip.has(r.id)} onChange=${() => tog(off, setOff, r.id + h.id)} /> ${h.test}<span className="mute">（${h.freq.replace(/\n/g, ' ')}）</span></label></div>`)}</td></tr>`)}</tbody></table></div>`
-      : html`<div className="empty">沒有需要套用的材料查驗（可能都已標需試驗，或材料與標準不相符）</div>`}
+      : html`<div className="empty">沒有需要套用的材料查驗</div>`}
     <div className="row" style=${{justifyContent: 'flex-end', marginTop: '12px'}}><button className="b p" disabled=${!picked.length} onClick=${() => { update(d => { for (const x of picked) { const r = d.inspections.find(q => q.id === x.r.id);
         r.testNeed = true; r.testName = x.hits.filter(h => !off.has(x.r.id + h.id)).map(h => h.test).join('、'); r.sampleDate = r.sampleDate || r.date; } }); onClose(); }}>套用（${picked.length} 筆）</button></div></${Modal}>`;
 }
@@ -2261,7 +2261,7 @@ function StdCard({p, update}) {
           if (rows.length && !confirm('將取代目前的檢驗標準，確定嗎？')) return; setBusy(true);
           try { const rs = await parseStandardPdf(f); update(d => { d.testStandard = {file: f.name, rows: rs}; }); } catch (er) { alert('讀取失敗：' + er.message); console.error(er); } setBusy(false); }} /></label>
         <button className="b p" disabled=${!rows.length} onClick=${() => setAp(true)}>依標準判定試驗</button></div></div>
-    <div className="mute">上傳監造計畫中的「材料品質檢驗標準表」（文字型 PDF）。要不要試驗、試驗哪些項目，依此標準判定；「適用材料」決定哪些材料查驗會對到該列（留空＝不自動對應）。解析結果請核對並修正。</div>
+    <div className="mute">上傳監造計畫的「材料品質檢驗標準表」（文字型 PDF），解析後請核對。「適用材料」留空＝不自動對應。</div>
     ${rows.length ? html`<div className="tw" style=${{marginTop: '6px'}}><table><thead><tr><th>項次</th><th>試驗項目</th><th>抽查頻率</th><th>管理標準</th><th>適用材料</th><th></th></tr></thead><tbody>
       ${rows.map(r => html`<tr key=${r.id}><td className="nw">${r.no}</td>
         <td><textarea rows="2" aria-label="試驗項目" style=${{width: '100%', minWidth: '9em'}} defaultValue=${r.test} onBlur=${e => setRow(r.id, 'test', e.target.value.trim())} /></td>
@@ -2314,7 +2314,7 @@ const buildDocEntries = rows => {
 function DocCodeEditor({init, onSave, onClose}) {
   const [ents, setEnts] = useState(init.entries), setE = (id, k, v) => setEnts(es => es.map(e => e.id === id ? {...e, [k]: v} : e)), use = ents.filter(e => e.group && e.code);
   return html`<${Modal} title="文件管理編碼表" onClose=${onClose}>
-    <div className="mute">已依監造計畫的「文件編碼一覽表」讀出各表單的文管編號（總類代碼＋細類代碼）。右欄是對應到本系統哪一種表單，系統能對應的已自動帶入；標示「不使用」的是本系統沒有的文件，不會用到。</div>
+    <div className="mute">右欄為對應的系統表單，已自動帶入；「不使用」表示本系統沒有此文件。</div>
     <div className="tw" style=${{maxHeight: '55vh', overflow: 'auto', marginTop: '8px'}}><table><thead><tr><th>表單名稱（細類）</th><th>文管編號</th><th>對應本系統表單</th><th></th></tr></thead><tbody>
       ${ents.map(e => html`<tr key=${e.id}><td>${e.name}</td>
         <td><input style=${{width: '70px'}} value=${e.code} onChange=${ev => setE(e.id, 'code', ev.target.value.trim())} /></td>
@@ -2331,9 +2331,9 @@ function DocCodeCard({p, update}) {
       <div className="row"><label className="b">${busy ? '讀取中…' : '上傳文管編碼表'}<input type="file" hidden accept=".pdf,.xlsx,.xlsm,.xls,.docx" disabled=${busy} onChange=${async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; setBusy(true);
           try { const rows = await tableRowsFromFile(f); const entries = rows.length && buildDocEntries(rows); if (!entries) alert('找不到「總類代碼」「細類代碼」欄位，請確認上傳的是監造計畫的文件編碼一覽表'); else setEd({entries, file: f.name}); } catch (er) { alert('讀取失敗：' + er.message); console.error(er); } setBusy(false); }} /></label>
         ${L.length > 0 && html`<button className="b" onClick=${() => setEd({entries: L.map(x => ({...x})), file: p.docCodesFile})}>編輯</button>`}</div></div>
-    <div className="mute">依監造計畫的文件管理編碼表，設定各種表單的文管編號（施工抽查可依工程類別各設一個）。設定後新產生的表單號為「文管編號－流水號」；沒有設定的類別仍使用上方的表單號前綴。</div>
+    <div className="mute">新表單號為「文管編號－流水號」；未設定的類別沿用表單號前綴。</div>
     ${L.length > 0 && html`<div className="tw" style=${{marginTop: '6px'}}><table><thead><tr><th>類別</th><th>表單名稱</th><th>文管編號</th></tr></thead><tbody>${L.map(x => html`<tr key=${x.id}><td>${x.group}</td><td>${x.name}</td><td className="nw">${x.code}</td></tr>`)}</tbody></table></div>
-      <div className="row" style=${{marginTop: '8px'}}><button className="b d" disabled=${!total} onClick=${() => { if (confirm(`依文管編碼表重新編號既有的 ${total} 張查驗／督導／表單？\n表單號會依日期順序重編，已列印或送出的表單號會改變，建議先下載 JSON 備份。`)) update(d => renumberAll(d)); }}>依編碼表重新編號既有表單（${total}）</button>
+      <div className="row" style=${{marginTop: '8px'}}><button className="b d" disabled=${!total} onClick=${() => { if (confirm(`依文管編碼表重新編號既有的 ${total} 張查驗／督導／表單？\n已列印或送出的表單號會改變，建議先下載 JSON 備份。`)) update(d => renumberAll(d)); }}>依編碼表重新編號既有表單（${total}）</button>
         <button className="b" onClick=${() => { if (confirm('移除文管編碼表？既有表單號不會改變。')) update(d => { d.docCodes = []; d.docCodesFile = ''; }); }}>移除編碼表</button></div>`}
     ${ed && html`<${DocCodeEditor} init=${ed} onClose=${() => setEd(null)} onSave=${list => { update(d => { d.docCodes = list; d.docCodesFile = ed.file || ''; }); setEd(null); }} />`}</div>`;
 }
@@ -2354,7 +2354,7 @@ function TestTab({p, update}) {
     ['結果', r => html`<select aria-label=${'試驗結果 ' + r.no} value=${r.testResult || ''} onChange=${e => set(r.id, 'testResult', e.target.value)}><option value="">—</option><option>合格</option><option>不合格</option></select>`, true]];
   return html`<div><${StdCard} p=${p} update=${update} /><div className="card" style=${{marginTop: '8px'}}><div className="row" style=${{justifyContent: 'space-between'}}><h2>試驗報告編號回填（${list.length}）</h2>
     <label><input type="checkbox" checked=${all} onChange=${e => setAll(e.target.checked)} /> 含已回填</label></div>
-    <div className="mute" style=${{marginBottom: '6px'}}>取樣超過 ${due} 天仍未回填者標紅（天數可於專案設定調整）。</div>
+    <div className="mute" style=${{marginBottom: '6px'}}>取樣超過 ${due} 天未回填者標紅。</div>
     ${list.length ? html`<${CTable} cols=${cols} rows=${list} />` : html`<div className="empty">沒有待回填的試驗報告</div>`}</div></div>`;
 }
 
@@ -2372,7 +2372,7 @@ function AuditTab({p, C, quick, update, printMissing}) {
       <div className="row"><button className="b" onClick=${() => exportAuditExcel(p, A)}>匯出本週稽核表 Excel</button>
         <button className="b p" title="依施工日誌，為整個專案缺漏的查驗各建立一張預編表單號的查驗單，並直接列印" onClick=${() => { const M = missingInspections(p), L = M.flatMap(o => o.miss.map(m => ({o, m}))).sort((a, b) => a.m.date.localeCompare(b.m.date) || String(a.o.it.code).localeCompare(String(b.o.it.code), 'zh-Hant', {numeric: true}));
           if (!L.length) return alert('沒有缺漏的查驗');
-          if (!confirm(`依施工日誌與監造計畫的抽查標準表，整個專案應補 ${L.length} 張施工抽查紀錄表，將依施工日期新增查驗單（結果空白、表單號依預編號碼、檢查位置帶入日誌樁號部位），並直接列印。${M.anomalies.length ? `\n\n另有 ${M.anomalies.length} 筆日誌記載無法施作卻有申報數量，列為異常待確認，不會產生查驗單。` : ''}\n\n新增後這些日期會視為已有查驗紀錄。要繼續嗎？`)) return;
+          if (!confirm(`應補 ${L.length} 張施工抽查紀錄表，將新增查驗單（結果空白）並直接列印。${M.anomalies.length ? `\n\n另有 ${M.anomalies.length} 筆異常（無法施作卻有申報數量）不產生查驗單。` : ''}\n\n要繼續嗎？`)) return;
           const recs = L.map(({o, m}) => ({id: uid(), date: m.date, type: '施工查驗', items: [o.it.code], location: m.pos, content: o.it.name + (m.dates.length > 1 ? `（施工日 ${m.dates.map(rocMD).join('、')}）` : ''), result: '', no: m.no, gap: true}));
           update(d => { d.inspections.push(...recs); }); printMissing(recs.map(r => r.id)); }}>列印所有缺漏表單</button>
         <button className="b" title="不分週次：依工項列出整個專案缺漏的查驗次數、日期與預編表單編號" onClick=${() => exportAuditAll(p).catch(e => alert('匯出失敗：' + e.message))}>匯出全部缺漏（依工項）</button></div></div>
@@ -2381,7 +2381,7 @@ function AuditTab({p, C, quick, update, printMissing}) {
         <div className="kpi"><div className="l">已查驗</div><div className="v ok" style=${{background: 'none'}}>${cnt('ok')}</div></div>
         <div className="kpi"><div className="l">部分／未查驗</div><div className=${'v ' + (A.miss ? 'bad' : '')} style=${{background: 'none'}}>${cnt('part')}／${cnt('none')}</div></div>
         <div className="kpi"><div className="l">試驗報告未回填</div><div className="v">${A.pendingTests.length}</div></div></div>
-      <div className="mute" style=${{marginTop: '6px'}}>判定方式：施工日誌某日有完成數量的「需查驗」工項，須在該日前後 ${p.settings.tolerance} 天內有勾選該工項的查驗紀錄（容許天數可於專案設定調整）。</div></div>
+      <div className="mute" style=${{marginTop: '6px'}}>「需查驗」工項有完成數量的日期，前後 ${p.settings.tolerance} 天內須有查驗紀錄。</div></div>
     <div className="card"><h2>工項查驗比對</h2>
       ${A.rows.length ? html`<div className="tw"><table><thead><tr><th>代碼</th><th>工項</th><th>本週施工日</th><th className="n">本週數量</th><th>查驗表單號</th><th>稽核結果</th><th>未查驗日</th><th className="noprint"></th></tr></thead><tbody>
         ${A.rows.map(r => html`<tr key=${r.it.code}><td className="mute nw">${r.it.code}</td><td>${nameCell(r.it.name)}</td><td>${r.work.map(d => rocMD(d)).join('、')}</td><td className="n">${fmtQ(r.qty)} ${r.it.unit}</td>
@@ -2389,19 +2389,19 @@ function AuditTab({p, C, quick, update, printMissing}) {
           <td className="noprint">${r.status !== 'ok' && html`<button className="b s nw" onClick=${() => quick({items: [r.it.code], date: r.missDays[0], type: '施工查驗'})}>補填查驗</button>`}</td></tr>`)}
       </tbody></table></div>` : html`<div className="empty">本週施工日誌無需查驗工項的完成數量</div>`}</div>
     ${(() => { const M = missingInspections(p); return (M.excluded.length || M.anomalies.length) ? html`<div className="card"><h2>未列入查驗的工項與異常</h2>
-      ${M.excluded.length > 0 && html`<div className="mute">監造計畫未訂抽查標準表，不列入應查驗（建議監造單位判斷是否補訂）：${M.excluded.map(e => `${e.it.name}（${e.days.length} 天）`).join('、')}</div>`}
-      ${M.anomalies.length > 0 && html`<div role="status" className="msg warn" style=${{marginTop: '6px'}}>日誌記載無法施作卻有申報數量，需確認（不產生查驗單）：${M.anomalies.map(a => `${rocMD(a.date)} ${a.it.name}`).join('、')}</div>`}</div>` : null; })()}
+      ${M.excluded.length > 0 && html`<div className="mute">未訂抽查標準，不列入應查驗：${M.excluded.map(e => `${e.it.name}（${e.days.length} 天）`).join('、')}</div>`}
+      ${M.anomalies.length > 0 && html`<div role="status" className="msg warn" style=${{marginTop: '6px'}}>無法施作卻有申報數量，請確認：${M.anomalies.map(a => `${rocMD(a.date)} ${a.it.name}`).join('、')}</div>`}</div>` : null; })()}
     <div className="grid" style=${{gridTemplateColumns: 'repeat(auto-fill,minmax(min(360px,100%),1fr))'}}>
       <div className="card"><h2>試驗報告未回填（截至週日）</h2>${A.pendingTests.length ? html`<table><tbody>${A.pendingTests.map(t => html`<tr key=${t.r.id}><td>${t.r.no}</td><td>${t.r.testName}</td><td>${roc(t.r.sampleDate || t.r.date)}</td><td className="n"><span className=${t.age > p.settings.testDue ? 'tag bad' : ''}>${t.age} 天</span></td></tr>`)}</tbody></table>` : html`<div className="mute">無</div>`}</div>
       <div className="card"><h2>本週表單填報</h2><table><tbody>${Object.entries(A.forms).map(([k, v]) => html`<tr key=${k}><td>${k}</td><td className="n">${v} 件</td><td>${!v && (k !== '防汛' || A.flood) ? html`<span className="tag warn">本週未填報</span>` : ''}</td></tr>`)}
         <tr><td>技師督導／查核</td><td className="n">${A.sup.length} 件</td><td></td></tr></tbody></table>
-        ${A.flood && html`<div className="mute" style=${{marginTop: '6px'}}>目前為防汛期（5～11 月），建議每週至少一次防汛檢查。</div>`}</div>
+        ${A.flood && html`<div className="mute" style=${{marginTop: '6px'}}>防汛期（5～11 月）建議每週檢查一次。</div>`}</div>
       <div className="card"><h2>進場材料未查驗</h2>${A.noEntry.length ? html`<table><tbody>${A.noEntry.map((e, i) => html`<tr key=${i}><td>${roc(e.date)}</td><td>${e.text}</td><td className="noprint"><button className="b s" onClick=${() => quick({date: e.date, type: '材料查驗', content: e.text})}>補填查驗</button></td></tr>`)}</tbody></table>` : html`<div className="mute">無</div>`}
-        <div className="mute" style=${{marginTop: '6px'}}>依施工概況載明「進場」、當日卻沒有對應材料查驗紀錄者。</div></div>
+        <div className="mute" style=${{marginTop: '6px'}}>施工概況有「進場」，當日卻無材料查驗。</div></div>
       <div className="card"><h2>有計數量、施工項目卻未載明</h2>${A.noWork.length ? html`<table><tbody>${A.noWork.map((e, i) => html`<tr key=${i}><td>${roc(e.date)}</td><td>${e.cat}</td><td>${e.items.join('；')}</td><td><span className="tag bad">施工未自檢或數量虛報</span></td></tr>`)}</tbody></table>` : html`<div className="mute">無</div>`}
-        <div className="mute" style=${{marginTop: '6px'}}>完成數量有模板、鋼筋或混凝土，施工概況卻沒寫對應施工項目。</div></div>
+        <div className="mute" style=${{marginTop: '6px'}}>有模板、鋼筋或混凝土數量，施工概況卻未記載。</div></div>
       <div className="card"><h2>記事載明查驗、施工項目未載明</h2>${A.claims.length ? html`<table><tbody>${A.claims.map(e => html`<tr key=${e.id}><td>${roc(e.date)}</td><td>${e.cat}</td><td>${e.text}</td><td><span className="tag bad">未建查驗</span></td></tr>`)}</tbody></table>` : html`<div className="mute">無</div>`}
-        <div className="mute" style=${{marginTop: '6px'}}>廠商記事欄寫有模板、鋼筋、混凝土施工查驗，但當天施工概況沒有該項施工項目，因此不建立查驗紀錄。</div></div>
+        <div className="mute" style=${{marginTop: '6px'}}>記事寫有施工查驗，施工概況卻無該項目，不建立紀錄。</div></div>
       <div className="card"><h2>不合格未改善</h2>${A.failOpen.length ? html`<table><tbody>${A.failOpen.map(r => html`<tr key=${r.id}><td>${r.no}</td><td>${roc(r.date)}</td><td>${shortList(itemNames(p, r.items))}</td></tr>`)}</tbody></table>` : html`<div className="mute">無</div>`}</div>
     </div></div>`;
 }
@@ -2415,9 +2415,9 @@ function SettingsTab({p, update, onDelete, onRestore}) {
       <button className="b p" onClick=${() => exportLinkedExcel(p).catch(e => alert('匯出失敗：' + e.message))} disabled=${!p.items.length}>匯出整合連動版 Excel（給廠商填用）</button>
       <button className="b" onClick=${backup}>下載專案備份（JSON）</button>
       <label className="b" style=${{cursor: 'pointer'}}>還原／匯入備份…<input type="file" accept=".json" style=${{display: 'none'}} onChange=${async e => { const f = e.target.files[0]; e.target.value = ''; if (f) onRestore(JSON.parse(await f.text())); }} /></label></div>
-      <div className="mute" style=${{marginTop: '8px'}}>資料存在本瀏覽器。換電腦或與同事共用時，請下載 JSON 備份放到共用雲端硬碟，對方以「還原／匯入備份」讀入。廠商填回的整合連動版，可在「資料匯入 ①」直接匯回。</div></div>
+      <div className="mute" style=${{marginTop: '8px'}}>資料存在本瀏覽器，換電腦請用 JSON 備份。</div></div>
     <div className="card"><h2>工程資料</h2><div className="grid">
-      ${I('name', '工程名稱')}<label className="f">專案簡稱（名稱過長時用於選單；留空＝自動）<input value=${p.info.short || ''} placeholder=${autoShort(p.info.name)} onChange=${e => { const v = e.target.value; update(d => { d.info.short = v; }); }} /></label>${I('contractNo', '契約編號')}${I('owner', '主辦機關')}${I('supervisor', '監造單位')}${I('contractor', '承攬廠商')}${I('location', '施工地點')}
+      ${I('name', '工程名稱')}<label className="f">專案簡稱（留空＝自動）<input value=${p.info.short || ''} placeholder=${autoShort(p.info.name)} onChange=${e => { const v = e.target.value; update(d => { d.info.short = v; }); }} /></label>${I('contractNo', '契約編號')}${I('owner', '主辦機關')}${I('supervisor', '監造單位')}${I('contractor', '承攬廠商')}${I('location', '施工地點')}
       ${I('startDate', '開工日期', 'date')}${I('duration', '契約工期（日曆天）', 'number')}${I('extendDays', '展延天數', 'number')}${I('amount', '契約金額（元）', 'number')}</div></div>
     <div className="card"><h2>稽核與編號設定</h2><div className="grid">
       ${S('tolerance', '查驗比對容許天數（±天）')}${S('testDue', '試驗報告回填期限（天）')}
@@ -2426,8 +2426,8 @@ function SettingsTab({p, update, onDelete, onRestore}) {
       ${[['labor', '出工工別（以、分隔）'], ['machines', '機具名稱（以、分隔）']].map(([k, t]) => html`<label key=${k} className="f wide">${t}<input defaultValue=${p.settings[k].join('、')} onBlur=${e => { const v = e.target.value.split(/[、,，]/).map(s => s.trim()).filter(Boolean); update(d => { d.settings[k] = v; }); }} /></label>`)}
     </div></div>
     <${DocCodeCard} p=${p} update=${update} />
-    <div className="card"><h2>清除匯入資料</h2><div className="mute" style=${{marginBottom: '8px'}}>清除契約項目、預定進度、施工日誌與所有查驗／督導／表單填報，保留專案本身、工程資料與設定，之後可重新匯入。</div>
-      <button className="b d" onClick=${() => { if (confirm(`確定清除「${p.info.name}」的所有匯入資料與填報？專案本身、工程資料與設定會保留。\n手動填報的內容（如試驗報告編號）也會一併清除，建議先下載 JSON 備份。`)) { update(d => clearProjectData(d)); alert('已清除，可重新匯入。'); } }}>清除資料（保留專案）…</button></div>
+    <div className="card"><h2>清除匯入資料</h2><div className="mute" style=${{marginBottom: '8px'}}>清除匯入資料與所有填報，保留工程資料與設定。</div>
+      <button className="b d" onClick=${() => { if (confirm(`確定清除「${p.info.name}」的所有匯入資料與填報？\n手動填報內容也會清除，建議先下載 JSON 備份。`)) { update(d => clearProjectData(d)); alert('已清除，可重新匯入。'); } }}>清除資料（保留專案）…</button></div>
     <div className="card"><h2>刪除專案</h2><button className="b d" onClick=${onDelete}>刪除此專案…</button></div></div>`;
 }
 
@@ -2449,7 +2449,7 @@ function InspStatTab({p}) {
       <div className="row"><label>起 <input type="date" value=${from} onChange=${e => setFrom(e.target.value)} /></label><label>迄 <input type="date" value=${to} onChange=${e => setTo(e.target.value)} /></label>
         <label><input type="checkbox" checked=${onlyDone} onChange=${e => setOnlyDone(e.target.checked)} /> 只顯示已有查驗的工項</label>
         <button className="b p" disabled=${!all.length} onClick=${out}>匯出 Excel</button></div></div>
-    <div className="mute" style=${{marginBottom: '8px'}}>依契約工項統計查驗次數：施工查驗、材料查驗分開計。一張查驗單若掛多個工項，每個工項各算一次，所以工項合計可能大於查驗單張數。預設也列出標記為「需查驗」但還沒有任何查驗紀錄的工項（次數 0）。</div>
+    <div className="mute" style=${{marginBottom: '8px'}}>依工項統計查驗次數；一張查驗單掛多個工項時各算一次。</div>
     ${all.length ? html`<div className="tw"><table><thead><tr><th>項次</th><th>工項</th><th className="n">施工查驗</th><th className="n">材料查驗</th><th className="n">合計</th><th>最近查驗日</th></tr></thead><tbody>
       ${all.map(r => html`<tr key=${r.code + r.name} style=${{opacity: r.t ? 1 : 0.55}}><td className="nw">${r.code}</td><td>${r.name}</td><td className="n">${r.w}</td><td className="n">${r.m}</td><td className="n"><b>${r.t}</b></td><td className="nw">${r.last ? roc(r.last) : '—'}</td></tr>`)}
       <tr className="g"><td></td><td>合計</td><td className="n">${sum('w')}</td><td className="n">${sum('m')}</td><td className="n">${sum('t')}</td><td></td></tr></tbody></table></div>` : html`<div className="empty">尚無查驗紀錄，也沒有標記為需查驗的工項</div>`}
@@ -2573,9 +2573,9 @@ function DriveImport({existing, onCreate, onReplace, onClose, auto}) {
   };
   const tog = id => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   return html`<${Modal} title="從 Google 雲端硬碟一鍵導入專案" onClose=${onClose}>
-    <div className="mute" style=${{marginBottom: '8px'}}>登入 Google 後點選資料夾：選「專案資料夾」（裡面放監造報表 Excel）就導入該專案；選「父資料夾」就導入其下每個專案資料夾。專案名稱取報表中的工程名稱（讀不到才用資料夾名稱），已存在的同名專案預設略過。只需唯讀權限。</div>
+    <div className="mute" style=${{marginBottom: '8px'}}>選專案資料夾導入一個專案，選父資料夾導入其下全部；同名專案預設略過。</div>
     ${!tok ? html`<div><button className="b p" disabled=${busy || !GAuth} onClick=${start}>${busy ? '處理中…' : '用 Google 登入並選擇資料夾'}</button>
-      <div className="mute" style=${{marginTop: '6px'}}>會轉到 Google 登入頁，同意「檢視雲端硬碟檔案」後自動回到這裡。</div></div>`
+      <div className="mute" style=${{marginTop: '6px'}}>需登入 Google 並同意唯讀權限。</div></div>`
     : !cands ? html`<div>
       <div className="row" style=${{marginBottom: '6px'}}><button className="b s" disabled=${!stack.length} onClick=${() => nav([])}>全部位置</button>
         ${stack.map((x, i) => html`<span key=${x.id}>／ <button className="b s" onClick=${() => nav(stack.slice(0, i + 1))}>${x.name}</button></span>`)}</div>
@@ -2585,7 +2585,7 @@ function DriveImport({existing, onCreate, onReplace, onClose, auto}) {
       ${cands.length ? html`<div className="tw" style=${{maxHeight: '38vh', overflow: 'auto'}}><table><tbody>${cands.map(c => { const has = existing.some(x => x.info.name === c.sub.name);
         return html`<tr key=${c.sub.id}><td><input type="checkbox" checked=${sel.has(c.sub.id)} disabled=${busy || (has && !redo)} onChange=${() => tog(c.sub.id)} /></td><td>${c.sub.name}</td><td className="mute">${c.files.length} 個 Excel</td><td className="mute">${has ? '已存在' : '新專案'}</td></tr>`; })}</tbody></table></div>
         <div style=${{margin: '8px 0'}}><button className="b p" disabled=${busy || !picked.length} onClick=${go}>${busy ? '導入中…' : `導入已勾選的專案（${picked.length}）`}</button>
-          <label style=${{marginLeft: '10px'}}><input type="checkbox" checked=${redo} onChange=${e => { setRedo(e.target.checked); if (!e.target.checked) setSel(s => new Set([...s].filter(id => !existing.some(x => x.info.name === cands.find(c => c.sub.id === id)?.sub.name)))); }} /> 已存在的專案也可重新導入（會清除該專案的契約項目、預定進度、日誌與所有填報後重讀，手動填報內容會被清除）</label></div>`
+          <label style=${{marginLeft: '10px'}}><input type="checkbox" checked=${redo} onChange=${e => { setRedo(e.target.checked); if (!e.target.checked) setSel(s => new Set([...s].filter(id => !existing.some(x => x.info.name === cands.find(c => c.sub.id === id)?.sub.name)))); }} /> 重新導入已存在的專案（會清除其資料與填報）</label></div>`
         : html`<div className="empty">這個資料夾裡找不到 Excel 檔</div>`}<button className="b s" disabled=${busy} onClick=${() => setCands(null)}>← 重新選資料夾</button></div>`}
     <pre style=${{whiteSpace: 'pre-wrap', maxHeight: '260px', overflow: 'auto', fontSize: '12px'}}>${log.join('\n')}</pre>
   <//>`;
@@ -2600,10 +2600,10 @@ function DelModal({p, online, inCloud, onDel, onClose}) {
       await onDel(c, actor.trim() || '未具名'); } catch (e) { setErr(e.message); setBusy(false); } };
   return html`<${Modal} title=${`刪除專案「${pname(p)}」`} onClose=${onClose}>
     <div className="mute" style=${{marginBottom: '8px'}}>本機的匯入資料與填報紀錄都會刪除。</div>
-    ${online ? html`<div role="status" className="msg ok">保險：刪除前會自動把本機這份資料封存到公司雲端（封存失敗就不刪除），誤刪時可請管理員從封存檔還原。${inCloud ? '這個專案在雲端也有備份，請選擇要不要一起刪除；雲端備份刪除前同樣會先封存。' : ''}</div>`
-      : html`<div role="status" className="msg warn">未連線公司雲端，無法自動封存。按下刪除時會先下載一份 JSON 備份到你的電腦，請妥善保存。為避免誤刪，請輸入專案名稱（或簡稱「${pname(p)}」）確認：
+    ${online ? html`<div role="status" className="msg ok">刪除前會先封存到公司雲端，誤刪可請管理員還原。${inCloud ? '雲端備份是否一起刪除請在下方選擇。' : ''}</div>`
+      : html`<div role="status" className="msg warn">未連線雲端，刪除時會先下載 JSON 備份。請輸入專案名稱（或簡稱「${pname(p)}」）確認：
         <input aria-label="輸入專案名稱確認刪除" style=${{width: '100%', marginTop: '6px'}} placeholder=${pname(p)} value=${typed} onChange=${e => setTyped(e.target.value)} /></div>`}
-    ${online && html`<label className="f" style=${{margin: '8px 0'}}>操作人（記錄在封存檔與作業紀錄）<input value=${actor} onChange=${e => setActor(e.target.value)} placeholder="你的姓名" /></label>`}
+    ${online && html`<label className="f" style=${{margin: '8px 0'}}>操作人<input value=${actor} onChange=${e => setActor(e.target.value)} placeholder="你的姓名" /></label>`}
     <div className="row">
       <button className="b d" disabled=${busy || !nameOk} onClick=${() => go(false)}>${inCloud ? '只刪除本機（保留雲端備份）' : online ? '刪除本機專案' : '下載備份並刪除'}</button>
       ${inCloud && html`<button className="b d" disabled=${busy} onClick=${() => go(true)}>本機及雲端都刪除</button>`}
@@ -2621,13 +2621,13 @@ function ArchiveAdmin({onClose}) {
   useEffect(() => { if (code) load(code); }, []);
   const act = async (fn, a) => { setBusy(true); setMsg(''); try { await fn(); await load(code); } catch (e) { setMsg(e.message); setBusy(false); } };
   const view = async a => act(async () => { const d = await Cloud.admin('get', {p_admin: code, p_archive_id: a.archive_id}); downloadBlob(new Blob([JSON.stringify(d, null, 1)], {type: 'application/json'}), `${a.name || '專案'}_封存${a.archive_id}.json`); });
-  const restore = a => { if (!confirm(`還原封存檔「${a.name}」到公司雲端？\n若雲端已有同編號專案，會另存為新專案（名稱加註「還原」），不會覆蓋現有資料。`)) return;
+  const restore = a => { if (!confirm(`還原封存檔「${a.name}」到公司雲端？\n不會覆蓋現有專案，同編號時另存新專案。`)) return;
     act(async () => { const r = await Cloud.admin('restore', {p_admin: code, p_archive_id: a.archive_id, p_actor: who()}); setTimeout(() => setMsg(`已還原為雲端專案「${r.name}」，到「雲端同步」按「下載到本機」即可使用。`)); }); };
-  const purge = a => { if (!confirm(`永久刪除封存檔「${a.name}」（${new Date(a.archived_at).toLocaleString('zh-TW')}）？此動作無法復原，會記錄在作業紀錄。`)) return;
+  const purge = a => { if (!confirm(`永久刪除封存檔「${a.name}」（${new Date(a.archived_at).toLocaleString('zh-TW')}）？無法復原。`)) return;
     act(() => Cloud.admin('purge', {p_admin: code, p_archive_id: a.archive_id, p_actor: who()})); };
   const t = v => v ? new Date(v).toLocaleString('zh-TW', {hour12: false}) : '';
   return html`<${Modal} title="封存管理（管理員）" onClose=${onClose}>
-    ${!code ? html`<div className="mute">輸入管理員碼後，可檢視、還原、刪除封存檔，並查看作業紀錄。管理員碼只在這個分頁有效，關閉瀏覽器後需重新輸入。</div>
+    ${!code ? html`<div className="mute">輸入管理員碼以管理封存檔與作業紀錄。</div>
       <div className="row" style=${{marginTop: '8px'}}><input type="password" placeholder="管理員碼" aria-label="管理員碼" autoComplete="current-password" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) load(inp.trim()); }} />
         <button className="b p" disabled=${busy || !inp.trim()} onClick=${() => load(inp.trim())}>${busy ? '驗證中…' : '確定'}</button></div>`
     : html`<div className="row" style=${{justifyContent: 'space-between', marginBottom: '6px'}}>
@@ -2653,12 +2653,12 @@ function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onP
   const rows = [...new Map([...projects.map(x => [x.id, 1]), ...remote.map(r => [r.id, 1])]).keys()].map(id => ({id, local: projects.find(x => x.id === id), remote: remote.find(r => r.id === id)}));
   return html`<${Modal} title="雲端備份同步" onClose=${onClose}>
     ${!Cloud.ok ? html`<div role="status" className="msg warn">無法載入雲端元件，請確認網路後重新整理。</div>`
-    : !code ? html`<div className="mute">輸入公司存取碼後，可把專案備份到雲端、在其他電腦下載；已上傳的專案之後儲存會自動備份。存取碼只需輸入一次，會記在這台電腦的瀏覽器。</div>
+    : !code ? html`<div className="mute">輸入公司存取碼（只需一次）以使用雲端備份。</div>
       <div className="row" style=${{marginTop: '8px'}}><input placeholder="公司存取碼" aria-label="公司存取碼" autoComplete="current-password" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) run(() => onCode(inp)); }} />
         <button className="b p" disabled=${busy || !inp.trim()} onClick=${() => run(() => onCode(inp))}>${busy ? '驗證中…' : '確定'}</button></div>`
     : html`<div className="row" style=${{justifyContent: 'space-between'}}><span className="mute">已連線到公司雲端</span>
         <span className="row"><button className="b" disabled=${busy} onClick=${() => run(onRefresh)}>重新整理</button><button className="b" onClick=${() => setAdm(true)}>封存管理（管理員）</button><button className="b" onClick=${() => { Cloud.setCode(''); onCode(''); }}>清除存取碼</button></span></div>
-      <div className="mute" style=${{margin: '6px 0'}}>「上傳」後該專案就與雲端連結，之後儲存會自動備份；若雲端版本被別台電腦更新，會停止自動上傳並提示，由你選擇下載雲端版或以本機覆蓋。專案內的掃描檔也會一起備份（單一專案上限 ${CLOUD_MAX / 1048576} MB）。</div>
+      <div className="mute" style=${{margin: '6px 0'}}>上傳後會自動備份（含掃描檔，上限 ${CLOUD_MAX / 1048576} MB）；雲端有較新版本時會提示。</div>
       ${rows.length ? html`<div className="tw"><table><thead><tr><th>專案</th><th>雲端版本</th><th>狀態</th><th></th></tr></thead><tbody>${rows.map(({id, local, remote: r}) => {
         const linked = Cloud.v(id) != null, s = st[id], dis = busy || s === 'saving';
         const label = !r ? '僅在本機' : !local ? '僅在雲端' : !linked ? '尚未連結（雲端已有同編號專案）' : SYNC_LABEL[s] || (r.version > Cloud.v(id) ? SYNC_LABEL.behind : '已同步');
@@ -2739,7 +2739,7 @@ function App() {
         ${tab === 'audit' && html`<${AuditTab} ...${props} quick=${quick} printMissing=${ids => { setPick(ids); setTab('print'); }} />`}
         ${tab === 'set' && html`<${SettingsTab} ...${props} onDelete=${del} onRestore=${restore} />`}
       </main>`
-    : html`<main><div className="card empty"><h2>歡迎使用 Ironaudit 智慧監造報表</h2><p>建立專案後，於「資料匯入」匯入契約詳細價目表、預定進度表與廠商施工日誌。</p>
+    : html`<main><div className="card empty"><h2>歡迎使用 Ironaudit 智慧監造報表</h2><p>建立專案後，到「資料匯入」匯入資料。</p>
         <div className="row" style=${{justifyContent: 'center'}}><button className="b p" onClick=${create}>＋ 新增專案</button>
         <label className="b" style=${{cursor: 'pointer'}}>從 JSON 備份還原<input type="file" accept=".json" style=${{display: 'none'}} onChange=${async e => { const f = e.target.files[0]; if (f) restore(JSON.parse(await f.text())); }} /></label></div></div></main>`}
   </div>`;
