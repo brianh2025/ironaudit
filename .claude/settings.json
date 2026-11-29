@@ -1,11 +1,22 @@
 {
   "extraKnownMarketplaces": {
     "ironaudit": {
-      "source": { "source": "github", "repo": "brianh2025/ironaudit", "ref": "company-edition" },
+      "source": {
+        "source": "github",
+        "repo": "brianh2025/ironaudit",
+        "ref": "company-edition"
+      },
       "autoUpdate": true
+    },
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
     }
   },
   "enabledPlugins": {
-    "ironaudit-ui@ironaudit": true
+    "ironaudit-ui@ironaudit": true,
+    "ponytail@ponytail": true
   }
 }
