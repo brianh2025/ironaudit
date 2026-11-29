@@ -1,0 +1,7 @@
+{
+  "name": "ironaudit-ui",
+  "version": "1.0.0",
+  "description": "ironaudit 介面規範（WCAG 2.2 AA＋營建工地補充規範）的執行套件：改介面時的巡檢與修改前後對照流程、規範覆核流程（可請 Gemini 協作），以及修改 index.html 後的自動提醒。",
+  "author": { "name": "brianh2025" },
+  "keywords": ["accessibility", "wcag", "ui-review", "ironaudit"]
+}
