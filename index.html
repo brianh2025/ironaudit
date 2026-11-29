@@ -2208,9 +2208,9 @@ function FreqModal({p, update, onClose, groups: GL = NEW_FORM_GROUPS, regen0 = f
 }
 /* 這四類各有獨立頁面（範本、自動產生、列印）；其餘類別留在「表單列印」 */
 const SPLIT_GROUPS = ['技師督導紀錄表', '查核及團體督導紀錄', '職安衛表單', '環保表單', '交維表單', '防汛表單'];
-function PrintTab({p, update, only, pick, clearPick}) {
+function PrintTab({p, update, only, pick, clearPick, go}) {
   const inScope = g => only ? only.includes(g) : !SPLIT_GROUPS.includes(g), NFG = NEW_FORM_GROUPS.filter(([g]) => inScope(g)), tpls = (p.formTemplates || []).filter(t => (t.tables || t.page) && inScope(t.group) && !REQ_GROUPS.includes(t.group));
-  const [ed, setEd] = useState(null), [busy, setBusy] = useState(false), [nf, setNf] = useState(null), [fq, setFq] = useState(null), [edit, setEdit] = useState(null), [scanOf, setScanOf] = useState(null), [stat, setStat] = useState('all'), [reqMode, setReqMode] = useState(false);
+  const [ed, setEd] = useState(null), [nf, setNf] = useState(null), [fq, setFq] = useState(null), [edit, setEdit] = useState(null), [scanOf, setScanOf] = useState(null), [stat, setStat] = useState('all'), [reqMode, setReqMode] = useState(false);
   const [tplOpen, setTplOpen] = useState(false); // 範本區預設收合
   const [sel, setSel] = useState(() => new Set()), [opened, setOpened] = useState(() => new Set()), [from, setFrom] = useState(''), [to, setTo] = useState(''), [q, setQ] = useState('');
   const tplFor = g => { const A = (p.formTemplates || []).filter(t => t.tables || t.page); return A.some(t => t.group === g) || A.some(t => t.group === g.split('－')[0]); };
@@ -2280,10 +2280,7 @@ function PrintTab({p, update, only, pick, clearPick}) {
     </div>
     <div className="card noprint">
       <div className="row" style=${{justifyContent: 'space-between'}}><h2 style=${{cursor: 'pointer', userSelect: 'none', margin: 0}} title="點一下展開／收合" onClick=${() => setTplOpen(!tplOpen)}><span ...${kbd(() => setTplOpen(!tplOpen), tplOpen)}>${tplOpen ? '▾' : '▸'} ${only ? only[0] : '抽查表單'}範本<span className="mute" style=${{fontWeight: 'normal', fontSize: '13px'}}>　${tpls.length ? `已上傳 ${tpls.length} 頁：${[...new Set(tpls.map(t => t.group))].join('、')}` : '尚未上傳'}</span></span></h2>
-        <label className="b p">${busy ? '讀取中…' : '＋ 上傳表單範本'}<input type="file" hidden multiple accept=".pdf,.xlsx,.xlsm,.xls,.docx" disabled=${busy} onChange=${async e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; setBusy(true);
-          try { const cands = [], bad = []; for (const f of fs) { try { cands.push(...await parseTemplateFile(f)); } catch (er) { bad.push(`${f.name}：${er.message}`); console.error(er); } }
-            if (bad.length) alert('以下檔案讀取失敗：\n' + bad.join('\n')); if (cands.length) setEd({cands}); else if (!bad.length) alert('檔案中找不到可用的表格'); }
-          finally { setBusy(false); } }} /></label></div>
+        <button className="b p" onClick=${() => go('import')}>前往上傳範本</button></div>
       ${tplOpen && html`<div style=${{marginTop: '8px'}}>
         <div className="row" style=${{justifyContent: 'space-between'}}><span className="mute">上傳空白表單（PDF、Excel、Word），點選位置對應欄位，列印時自動套用。重新上傳會取代該類別範本。</span>
           ${!only && html`<label className="b" title="預填欄位改用手寫風格字體並加「測試對照」浮水印，抽查結果與缺失改善欄留白；僅供版面對照測試" style=${{cursor: 'pointer'}}><input type="checkbox" checked=${!!p.settings.hand} onChange=${ev => { const on = ev.target.checked; if (on) ensureHandFont().catch(() => {}); update(d => { d.settings.hand = on; }); }} /> 手寫字體對照</label>`}</div>
@@ -2292,12 +2289,11 @@ function PrintTab({p, update, only, pick, clearPick}) {
             <td className="nw"><button className="b s" onClick=${() => setEd({id: t.id, cands: [t]})}>編輯對應</button> <button className="b s" onClick=${() => { if (confirm(`移除範本「${t.group}／${t.name}」？`)) update(d => { d.formTemplates = d.formTemplates.filter(x => x.id !== t.id); }); }}>移除</button></td></tr>`)}</tbody></table></div>` : html`<div className="empty">尚未上傳範本，列印時使用系統預設版面</div>`}</div>`}
     </div>
     ${!only && tplOpen && html`<div className="card noprint"><h2 style=${{margin: '0 0 8px'}}>查驗申請單範本</h2>
-      <div className="mute">未上傳範本的申請單用系統預設版面列印。</div>
+      <div className="mute">未上傳範本的申請單用系統預設版面列印；範本請到資料匯入一次上傳。</div>
       ${REQ_GROUPS.map(g => { const ts = (p.formTemplates || []).filter(t => (t.tables || t.page) && t.group === g);
         return html`<div key=${g} className="row" style=${{marginTop: '8px'}}><b style=${{minWidth: '120px'}}>${g}</b>
           <span className=${ts.length ? 'tag ok' : 'tag'}>${ts.length ? `已上傳 ${ts.length} 頁` : '未上傳（預設版面）'}</span>${ts.length > 0 && html`<span className="mute">${ts[0].file}</span>`}
-          <label className="b">${busy ? '讀取中…' : ts.length ? '重新上傳' : '＋ 上傳範本'}<input type="file" hidden accept=".pdf,.xlsx,.xlsm,.xls,.docx" disabled=${busy} onChange=${async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; setBusy(true);
-            try { const cands = await parseTemplateFile(f, g); if (cands.length) setEd({cands}); else alert('檔案中找不到可用的表格'); } catch (er) { alert('讀取失敗：' + er.message); console.error(er); } finally { setBusy(false); } }} /></label>
+          
           ${ts.length > 0 && html`<button className="b s" onClick=${() => setEd({id: ts[0].id, cands: [ts[0]]})}>編輯對應</button><button className="b s" onClick=${() => { if (confirm(`移除「${g}」範本（${ts.length} 頁）？`)) update(d => { d.formTemplates = d.formTemplates.filter(x => x.group !== g); }); }}>移除</button>`}</div>`; })}</div>`}
     <div className="psheets">${reqMode ? reqPick.map(e => html`<${ReqSheet} key=${e.r.id} p=${p} e=${e} />`) : picked.map(e => html`<${Sheet} key=${e.r.id} p=${p} e=${e} />`)}</div></div>`;
 }
@@ -2369,14 +2365,12 @@ function StdApply({p, update, onClose}) {
     <div className="row" style=${{justifyContent: 'flex-end', marginTop: '12px'}}><button className="b p" disabled=${!picked.length} onClick=${() => { update(d => { for (const x of picked) { const r = d.inspections.find(q => q.id === x.r.id);
         r.testNeed = true; r.testName = x.hits.filter(h => !off.has(x.r.id + h.id)).map(h => h.test).join('、'); r.sampleDate = r.sampleDate || r.date; } }); onClose(); }}>套用（${picked.length} 筆）</button></div></${Modal}>`;
 }
-function StdCard({p, update}) {
-  const [busy, setBusy] = useState(false), [ap, setAp] = useState(false), S = p.testStandard, rows = S?.rows || [];
+function StdCard({p, update, go}) {
+  const [ap, setAp] = useState(false), S = p.testStandard, rows = S?.rows || [];
   const [open, setOpen] = useState(() => { try { return localStorage.getItem('ss.stdOpen') !== '0'; } catch { return true; } }), togOpen = () => setOpen(o => { try { localStorage.setItem('ss.stdOpen', o ? '0' : '1'); } catch {} return !o; });
   const setRow = (id, k, v) => update(d => { d.testStandard.rows.find(x => x.id === id)[k] = v; });
   return html`<div className="card"><div className="row" style=${{justifyContent: 'space-between'}}><h2 style=${{cursor: 'pointer', userSelect: 'none'}} title="點一下展開／收合" onClick=${togOpen}><span ...${kbd(togOpen, open)}>${open ? '▾' : '▸'} 材料檢驗標準（${rows.length}）</span>${S?.file ? html` <span className="mute">來源：${S.file}</span>` : ''}</h2>
-      <div className="row"><label className="b">${busy ? '讀取中…' : '上傳標準 PDF'}<input type="file" hidden accept=".pdf" disabled=${busy} onChange=${async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-          if (rows.length && !confirm('將取代目前的檢驗標準，確定嗎？')) return; setBusy(true);
-          try { const rs = await parseStandardPdf(f); update(d => { d.testStandard = {file: f.name, rows: rs}; }); } catch (er) { alert('讀取失敗：' + er.message); console.error(er); } setBusy(false); }} /></label>
+      <div className="row"><button className="b" onClick=${() => go('import')}>前往上傳標準</button>
         <button className="b p" disabled=${!rows.length} onClick=${() => setAp(true)}>判定試驗</button></div></div>
     ${open && html`<div><div className="mute">上傳監造計畫的「材料品質檢驗標準表」（文字型 PDF），解析後請核對。「適用材料」留空＝不自動對應。</div>
     ${rows.length ? html`<div className="tw" style=${{marginTop: '6px'}}><table><thead><tr><th>項次</th><th>試驗項目</th><th>抽查頻率</th><th>管理標準</th><th>適用材料</th><th></th></tr></thead><tbody>
@@ -2441,12 +2435,11 @@ function DocCodeEditor({init, onSave, onClose}) {
 }
 function renumberAll(d) { for (const k of ['inspections', 'supervisions', 'forms']) { const list = d[k], sorted = [...list].sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.no || '').localeCompare(b.no || ''));
   sorted.forEach(r => { r.no = ''; }); for (const r of sorted) r.no = nextNo(d, list, formPrefix(d, r, k)); } }
-function DocCodeCard({p, update}) {
-  const [busy, setBusy] = useState(false), [ed, setEd] = useState(null), L = p.docCodes || [];
+function DocCodeCard({p, update, go}) {
+  const [ed, setEd] = useState(null), L = p.docCodes || [];
   const total = p.inspections.length + p.supervisions.length + p.forms.length;
   return html`<div className="card"><div className="row" style=${{justifyContent: 'space-between'}}><h2>文件管理編碼表（${L.length}）${p.docCodesFile ? html` <span className="mute">來源：${p.docCodesFile}</span>` : ''}</h2>
-      <div className="row"><label className="b">${busy ? '讀取中…' : '上傳文管編碼表'}<input type="file" hidden accept=".pdf,.xlsx,.xlsm,.xls,.docx" disabled=${busy} onChange=${async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; setBusy(true);
-          try { const rows = await tableRowsFromFile(f); const entries = rows.length && buildDocEntries(rows); if (!entries) alert('找不到「總類代碼」「細類代碼」欄位，請確認上傳的是監造計畫的文件編碼一覽表'); else setEd({entries, file: f.name}); } catch (er) { alert('讀取失敗：' + er.message); console.error(er); } setBusy(false); }} /></label>
+      <div className="row"><button className="b" onClick=${() => go('import')}>前往上傳編碼表</button>
         ${L.length > 0 && html`<button className="b" onClick=${() => setEd({entries: L.map(x => ({...x})), file: p.docCodesFile})}>編輯</button>`}</div></div>
     <div className="mute">新表單號為「文管編號－流水號」；未設定的類別沿用表單號前綴。</div>
     ${L.length > 0 && html`<div className="tw" style=${{marginTop: '6px'}}><table><thead><tr><th>類別</th><th>表單名稱</th><th>文管編號</th></tr></thead><tbody>${L.map(x => html`<tr key=${x.id}><td>${x.group}</td><td>${x.name}</td><td className="nw">${x.code}</td></tr>`)}</tbody></table></div>
@@ -2459,7 +2452,7 @@ function DocCodeCard({p, update}) {
 /* 試驗回填的材料：先看查驗內容與試驗項目，判斷不出時改看查驗勾選的契約工項（手動勾選「試驗會驗」的紀錄常沒有寫材料文字） */
 const testMat = (p, r) => { const nm = itemNames(p, r.items), n = matName([r.content, r.testName, ...nm].filter(Boolean).join(' '));
   if (n !== '（未載明材料）') return n; return nm.length ? shortList(nm.map(shortItem)) : shortItem(matDisplay(r)) || n; };
-function TestTab({p, update}) {
+function TestTab({p, update, go}) {
   const [all, setAll] = useState(false);
   const list = p.inspections.filter(r => r.testNeed && (all || !r.reportNo)).sort((a, b) => (a.sampleDate || a.date).localeCompare(b.sampleDate || b.date));
   const set = (id, k, v) => update(d => { d.inspections.find(x => x.id === id)[k] = v; });
@@ -2472,7 +2465,7 @@ function TestTab({p, update}) {
   return html`<div><div className="card"><div className="row" style=${{justifyContent: 'space-between'}}><h2>試驗報告編號回填（${list.length}）</h2>
     <label><input type="checkbox" checked=${all} onChange=${e => setAll(e.target.checked)} /> 含已回填</label></div>
     <div className="mute" style=${{marginBottom: '6px'}}>取樣超過 ${due} 天未回填者標紅。</div>
-    ${list.length ? html`<${CTable} cols=${cols} rows=${list} />` : html`<div className="empty">沒有待回填的試驗報告</div>`}</div><${StdCard} p=${p} update=${update} /></div>`;
+    ${list.length ? html`<${CTable} cols=${cols} rows=${list} />` : html`<div className="empty">沒有待回填的試驗報告</div>`}</div><${StdCard} p=${p} update=${update} go=${go} /></div>`;
 }
 
 /* ================= 每週稽核 ================= */
@@ -2526,7 +2519,7 @@ ${(() => { const tbl = rows => html`<table><tbody>${rows}</tbody></table>`, C = 
     </div></div>`;
 }
 /* ================= 專案設定／匯出備份 ================= */
-function SettingsTab({p, update, onDelete, onRestore}) {
+function SettingsTab({p, update, onDelete, onRestore, go}) {
   const I = (k, label, type) => html`<label className="f">${label}<input type=${type || 'text'} value=${p.info[k] ?? ''} onChange=${e => { const v = type === 'number' ? +e.target.value : e.target.value; update(d => { d.info[k] = v; }); }} /></label>`;
   const S = (k, label) => html`<label className="f">${label}<input type="number" value=${p.settings[k]} onChange=${e => { const v = +e.target.value; update(d => { d.settings[k] = v; }); }} /></label>`;
   const backup = () => downloadBlob(new Blob([JSON.stringify(p, null, 1)], {type: 'application/json'}), `${p.info.name || '專案'}_備份_${todayISO().replace(/-/g, '')}.json`);
@@ -2541,7 +2534,7 @@ function SettingsTab({p, update, onDelete, onRestore}) {
         return html`<label key=${k} className="f">${k}${dc.length ? '（文管）' : ''}<input value=${dc.length ? dc.join('、') : p.settings.prefix[k] || ''} disabled=${!!dc.length} onChange=${e => { const v = e.target.value; update(d => { d.settings.prefix[k] = v; }); }} /></label>`; })}</div>
       <div className="grid g2" style=${{marginTop: '8px'}}>${[['labor', '出工工別（、分隔）'], ['machines', '機具名稱（、分隔）']].map(([k, t]) => html`<label key=${k} className="f">${t}<input defaultValue=${p.settings[k].join('、')} onBlur=${e => { const v = e.target.value.split(/[、,，]/).map(s => s.trim()).filter(Boolean); update(d => { d.settings[k] = v; }); }} /></label>`)}
     </div></div>
-    <${DocCodeCard} p=${p} update=${update} />
+    <${DocCodeCard} p=${p} update=${update} go=${go} />
     <div className="card"><h2>匯出與備份</h2><div className="row">
       <button className="b p" onClick=${() => exportLinkedExcel(p).catch(e => alert('匯出失敗：' + e.message))} disabled=${!p.items.length}title="給廠商填用">匯出連動版 Excel</button>
       <button className="b" onClick=${backup}>下載備份 JSON</button>
@@ -2854,7 +2847,7 @@ function App() {
   const replaceProject = async n => { await Store.put(n); setProjects(ps => ps.map(x => x.id === n.id ? n : x)); };
   const quick = pr => { setPreset(pr); setTab('insp'); };
   if (!projects) return html`<div className="empty">載入中…</div>`;
-  const props = {p, C, update};
+  const props = {p, C, update, go: setTab};
   return html`<div>
     <header><h1 style=${{display: "flex", alignItems: "center", gap: "10px"}}><img src=${LOGO_DARK} alt="Ironaudit" style=${{height: "30px"}} /><span className="ver" style=${{fontSize: "13px", fontWeight: "normal", opacity: .75}}>智慧監造報表</span><span title="系統版本" style=${{fontSize: "12px", fontWeight: "normal", opacity: .75}}>${APP_VERSION}</span></h1>
       <div className="hbtn"><button className="b" onClick=${create}>＋ 新增</button>
