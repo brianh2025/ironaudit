@@ -58,6 +58,16 @@ function measure() {
     const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700), need = big ? 3 : 4.5;
     if (ratio < need && !el.disabled && !el.closest('[disabled]')) add('1.4.3', el, `對比 ${ratio.toFixed(2)}:1 < ${need}:1`);
   }
+  // 2.1.1／4.1.2 可點元素須能用鍵盤操作：以 cursor:pointer 的起點（父層不是 pointer）找出可點元素，
+  // 不是原生可聚焦元素、沒有 tabindex、也不在其中、內部也沒有可聚焦元素者列出
+  const FOC = 'a[href],button,input,select,textarea,summary,label,[tabindex]';
+  for (const el of document.querySelectorAll('body *')) {
+    if (!vis(el) || el.closest('.psheets') || getComputedStyle(el).cursor !== 'pointer') continue;
+    if (el.parentElement && getComputedStyle(el.parentElement).cursor === 'pointer') continue;
+    if (el.closest(FOC) || el.querySelector('input,select,textarea,button,[tabindex]')) continue; // 內部已有可聚焦的操作元素（如標題內的展開鈕）
+    add('2.1.1', el, '可點但無法用鍵盤操作（缺 tabIndex／Enter 觸發）'); }
+  // 4.1.2 自訂按鈕須有名稱
+  for (const el of document.querySelectorAll('[role=button]')) { if (vis(el) && !(el.innerText || el.getAttribute('aria-label') || '').trim()) add('4.1.2', el, 'role=button 沒有可讀名稱'); }
   // 3.3.2 輸入框須有標籤（label 包覆、label[for]、aria-label；只有 placeholder 不算）
   for (const el of document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea')) {
     if (!vis(el) || el.closest('label') || el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el.id && document.querySelector(`label[for="${el.id}"]`))) continue;
@@ -105,6 +115,8 @@ function sourceChecks() {
       ['視窗-新增查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.click('main .card button:has-text("＋ 新增")'); }],
       ['視窗-編輯查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.locator('main tbody tr').first().click(); }],
       ['視窗-刪除專案', async () => { await pg.click('nav button:has-text("設定")'); await pg.click('button:has-text("刪除此專案")'); }],
+      ['視窗-最近刪除', async () => { await pg.evaluate(() => Trash.put({id: 'audit-trash', info: {name: '嵩-F-06-02-05-二崙鄉新庄子大排(新庄子段新庄子小段869地號旁)左岸復建工程（已刪除）'}}));
+        await pg.reload(); await pg.waitForSelector('nav button'); await pg.click('header button:has-text("最近刪除")'); }],
     ];
     for (const [name, open] of modals) { try { await open(); await pg.waitForSelector('.modal', {timeout: 3000}); await pg.waitForTimeout(300); await shot(name); } catch (e) { report[`${W}-${name}`] = [{rule: 0, msg: '無法開啟：' + e.message.split('\n')[0], text: ''}]; } await closeModals(); }
     await ctx.close();
