@@ -145,7 +145,7 @@ input[type=file]{max-width:100%}
 <script>
 'use strict';
 /* ================= 共用工具 ================= */
-const APP_VERSION = 'v115.11.29'; /* 系統版本（民國年.月.日），更新功能時一併修改 */
+const APP_VERSION = 'v115.11.29-2'; /* 系統版本（民國年.月.日），更新功能時一併修改 */
 const LOGO_DARK = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0NDkgMTIwIiB3aWR0aD0iNDQ5IiBoZWlnaHQ9IjEyMCI+PHBvbHlnb24gZmlsbD0iI0ZGRkZGRiIgcG9pbnRzPSIxNC4wMCwyMC4wMCA3OC4wMCwyMC4wMCA3OC4wMCwzNi4wMCA1NC4wMCwzNi4wMCA1NC4wMCwxMDAuMDAgMTQuMDAsMTAwLjAwIDE0LjAwLDg0LjAwIDM4LjAwLDg0LjAwIDM4LjAwLDM2LjAwIDE0LjAwLDM2LjAwIi8+PHBvbHlnb24gZmlsbD0iI0YyNkIxRCIgcG9pbnRzPSI1NC4wMCw4NC4wMCAxMDIuMDAsMjIuMDAgMTAyLjAwLDQyLjAwIDU0LjAwLDEwMC4wMCIvPjxwYXRoIGQ9Ik0xMzYuMDQyOTY4NzUgODYuMFY0Ni42OTUzMTI1SDE0OC4zMTI1Vjg2LjBaTTE0Mi4xNjAxNTYyNSA0Mi4wODk4NDM3NVExMzkuNTU4NTkzNzUgNDIuMDg5ODQzNzUgMTM3LjY5NTMxMjUgNDAuMzQ5NjA5Mzc1UTEzNS44MzIwMzEyNSAzOC42MDkzNzUgMTM1LjgzMjAzMTI1IDM2LjE4MzU5Mzc1UTEzNS44MzIwMzEyNSAzMy43MjI2NTYyNSAxMzcuNjk1MzEyNSAzMi4wUTEzOS41NTg1OTM3NSAzMC4yNzczNDM3NSAxNDIuMTYwMTU2MjUgMzAuMjc3MzQzNzVRMTQ0Ljc5Njg3NSAzMC4yNzczNDM3NSAxNDYuNjYwMTU2MjUgMzEuOTgyNDIxODc1UTE0OC41MjM0Mzc1IDMzLjY4NzUgMTQ4LjUyMzQzNzUgMzYuMTgzNTkzNzVRMTQ4LjUyMzQzNzUgMzguNjQ0NTMxMjUgMTQ2LjY2MDE1NjI1IDQwLjM2NzE4NzVRMTQ0Ljc5Njg3NSA0Mi4wODk4NDM3NSAxNDIuMTYwMTU2MjUgNDIuMDg5ODQzNzVaIE0xNTQuOTkzNTkzNzUgODYuMFY0Ni42OTUzMTI1SDE2Ni45MTE1NjI1VjUzLjg2NzE4NzVIMTY3LjMzMzQzNzVRMTY4LjM4ODEyNSA0OS45NjQ4NDM3NSAxNzAuODMxNDg0Mzc1IDQ4LjA4Mzk4NDM3NVExNzMuMjc0ODQzNzUgNDYuMjAzMTI1IDE3Ni41MDkyMTg3NSA0Ni4yMDMxMjVRMTc3LjM1Mjk2ODc1IDQ2LjIwMzEyNSAxNzguMjg0NjA5Mzc1IDQ2LjMwODU5Mzc1UTE3OS4yMTYyNSA0Ni40MTQwNjI1IDE3OS45ODk2ODc1IDQ2LjYyNVY1Ny4zMTI1UTE3OS4xMTA3ODEyNSA1Ni45OTYwOTM3NSAxNzcuNjg2OTUzMTI1IDU2LjgzNzg5MDYyNVExNzYuMjYzMTI1IDU2LjY3OTY4NzUgMTc1LjEzODEyNSA1Ni42Nzk2ODc1UTE3Mi44ODgxMjUgNTYuNjc5Njg3NSAxNzEuMDk1MTU2MjUgNTcuNjgxNjQwNjI1UTE2OS4zMDIxODc1IDU4LjY4MzU5Mzc1IDE2OC4yODI2NTYyNSA2MC40NDE0MDYyNVExNjcuMjYzMTI1IDYyLjE5OTIxODc1IDE2Ny4yNjMxMjUgNjQuNTU0Njg3NVY4Ni4wWiBNMjAyLjAzNDA2MjUgODYuNzM4MjgxMjVRMTk1Ljg4MTcxODc1IDg2LjczODI4MTI1IDE5MS40NTIwMzEyNSA4NC4xODk0NTMxMjVRMTg3LjAyMjM0Mzc1IDgxLjY0MDYyNSAxODQuNjQ5Mjk2ODc1IDc3LjA4Nzg5MDYyNVExODIuMjc2MjUgNzIuNTM1MTU2MjUgMTgyLjI3NjI1IDY2LjQ4ODI4MTI1UTE4Mi4yNzYyNSA2MC40MDYyNSAxODQuNjQ5Mjk2ODc1IDU1Ljg1MzUxNTYyNVExODcuMDIyMzQzNzUgNTEuMzAwNzgxMjUgMTkxLjQ1MjAzMTI1IDQ4Ljc1MTk1MzEyNVExOTUuODgxNzE4NzUgNDYuMjAzMTI1IDIwMi4wMzQwNjI1IDQ2LjIwMzEyNVEyMDguMTg2NDA2MjUgNDYuMjAzMTI1IDIxMi42MTYwOTM3NSA0OC43NTE5NTMxMjVRMjE3LjA0NTc4MTI1IDUxLjMwMDc4MTI1IDIxOS40MDEyNSA1NS44NTM1MTU2MjVRMjIxLjc1NjcxODc1IDYwLjQwNjI1IDIyMS43NTY3MTg3NSA2Ni40ODgyODEyNVEyMjEuNzU2NzE4NzUgNzIuNTM1MTU2MjUgMjE5LjQwMTI1IDc3LjA4Nzg5MDYyNVEyMTcuMDQ1NzgxMjUgODEuNjQwNjI1IDIxMi42MTYwOTM3NSA4NC4xODk0NTMxMjVRMjA4LjE4NjQwNjI1IDg2LjczODI4MTI1IDIwMi4wMzQwNjI1IDg2LjczODI4MTI1Wk0yMDIuMDM0MDYyNSA3Ny4zNTE1NjI1UTIwNC4zODk1MzEyNSA3Ny4zNTE1NjI1IDIwNi4wMDY3MTg3NSA3NS45ODA0Njg3NVEyMDcuNjIzOTA2MjUgNzQuNjA5Mzc1IDIwOC40NTAwNzgxMjUgNzIuMTQ4NDM3NVEyMDkuMjc2MjUgNjkuNjg3NSAyMDkuMjc2MjUgNjYuNDE3OTY4NzVRMjA5LjI3NjI1IDYzLjE0ODQzNzUgMjA4LjQ1MDA3ODEyNSA2MC43MDUwNzgxMjVRMjA3LjYyMzkwNjI1IDU4LjI2MTcxODc1IDIwNi4wMDY3MTg3NSA1Ni45MjU3ODEyNVEyMDQuMzg5NTMxMjUgNTUuNTg5ODQzNzUgMjAyLjAzNDA2MjUgNTUuNTg5ODQzNzVRMTk5LjY3ODU5Mzc1IDU1LjU4OTg0Mzc1IDE5OC4wNjE0MDYyNSA1Ni45MjU3ODEyNVExOTYuNDQ0MjE4NzUgNTguMjYxNzE4NzUgMTk1LjYxODA0Njg3NSA2MC43MDUwNzgxMjVRMTk0Ljc5MTg3NSA2My4xNDg0Mzc1IDE5NC43OTE4NzUgNjYuNDE3OTY4NzVRMTk0Ljc5MTg3NSA2OS42ODc1IDE5NS42MTgwNDY4NzUgNzIuMTQ4NDM3NVExOTYuNDQ0MjE4NzUgNzQuNjA5Mzc1IDE5OC4wNjE0MDYyNSA3NS45ODA0Njg3NVExOTkuNjc4NTkzNzUgNzcuMzUxNTYyNSAyMDIuMDM0MDYyNSA3Ny4zNTE1NjI1WiBNMjM5LjE5NTYyNSA2My41NzAzMTI1Vjg2LjBIMjI2LjkyNjA5Mzc1VjQ2LjY5NTMxMjVIMjM4LjQ1NzM0Mzc1TDIzOC42NjgyODEyNSA1NS4yMDMxMjVRMjQwLjEwOTY4NzUgNTEuNDc2NTYyNSAyNDIuNzExMjUgNDkuMDUwNzgxMjVRMjQ1Ljc2OTg0Mzc1IDQ2LjIwMzEyNSAyNTAuOTcyOTY4NzUgNDYuMjAzMTI1UTI1NS4wODYyNSA0Ni4yMDMxMjUgMjU4LjE0NDg0Mzc1IDQ4LjAzMTI1UTI2MS4yMDM0Mzc1IDQ5Ljg1OTM3NSAyNjIuODkwOTM3NSA1My4xOTkyMTg3NVEyNjQuNTc4NDM3NSA1Ni41MzkwNjI1IDI2NC41Nzg0Mzc1IDYwLjk2ODc1Vjg2LjBIMjUyLjMwODkwNjI1VjYzLjM1OTM3NVEyNTIuMzA4OTA2MjUgNjAuMDU0Njg3NSAyNTAuNjIxNDA2MjUgNTguMTczODI4MTI1UTI0OC45MzM5MDYyNSA1Ni4yOTI5Njg3NSAyNDUuOTEwNDY4NzUgNTYuMjkyOTY4NzVRMjQzLjk0MTcxODc1IDU2LjI5Mjk2ODc1IDI0Mi40MTI0MjE4NzUgNTcuMTU0Mjk2ODc1UTI0MC44ODMxMjUgNTguMDE1NjI1IDI0MC4wMzkzNzUgNTkuNjMyODEyNVEyMzkuMTk1NjI1IDYxLjI1IDIzOS4xOTU2MjUgNjMuNTcwMzEyNVoiIGZpbGw9IiNGRkZGRkYiLz48cGF0aCBkPSJNMjg1LjM4ODQzNzUgODYuODc4OTA2MjVRMjgxLjY2MTg3NSA4Ni44Nzg5MDYyNSAyNzguNjM4NDM3NSA4NS40OTAyMzQzNzVRMjc1LjYxNSA4NC4xMDE1NjI1IDI3My44NTcxODc1IDgxLjQyOTY4NzVRMjcyLjA5OTM3NSA3OC43NTc4MTI1IDI3Mi4wOTkzNzUgNzQuODkwNjI1UTI3Mi4wOTkzNzUgNzEuNTUwNzgxMjUgMjczLjM4MjU3ODEyNSA2OS40MDYyNVEyNzQuNjY1NzgxMjUgNjcuMjYxNzE4NzUgMjc2Ljg2MzA0Njg3NSA2NS45OTYwOTM3NVEyNzkuMDYwMzEyNSA2NC43MzA0Njg3NSAyODEuNzQ5NzY1NjI1IDY0LjA5NzY1NjI1UTI4NC40MzkyMTg3NSA2My40NjQ4NDM3NSAyODcuMjE2NTYyNSA2My4xNDg0Mzc1UTI5MC42OTcwMzEyNSA2Mi43MjY1NjI1IDI5Mi44NzY3MTg3NSA2Mi40NjI4OTA2MjVRMjk1LjA1NjQwNjI1IDYyLjE5OTIxODc1IDI5Ni4wOTM1MTU2MjUgNjEuNTgzOTg0Mzc1UTI5Ny4xMzA2MjUgNjAuOTY4NzUgMjk3LjEzMDYyNSA1OS41OTc2NTYyNVY1OS4zODY3MTg3NVEyOTcuMTMwNjI1IDU3LjE3MTg3NSAyOTYuMjg2ODc1IDU1LjY2MDE1NjI1UTI5NS40NDMxMjUgNTQuMTQ4NDM3NSAyOTMuNzczMjAzMTI1IDUzLjMyMjI2NTYyNVEyOTIuMTAzMjgxMjUgNTIuNDk2MDkzNzUgMjg5LjYwNzE4NzUgNTIuNDk2MDkzNzVRMjg3LjA0MDc4MTI1IDUyLjQ5NjA5Mzc1IDI4NS4xOTUwNzgxMjUgNTMuMjg3MTA5Mzc1UTI4My4zNDkzNzUgNTQuMDc4MTI1IDI4Mi4yMDY3OTY4NzUgNTUuMzA4NTkzNzVRMjgxLjA2NDIxODc1IDU2LjUzOTA2MjUgMjgwLjUwMTcxODc1IDU3Ljg3NUwyNzMuMjI0Mzc1IDU1Ljk3NjU2MjVRMjc0LjU2MDMxMjUgNTIuNDYwOTM3NSAyNzcuMDU2NDA2MjUgNTAuMzE2NDA2MjVRMjc5LjU1MjUgNDguMTcxODc1IDI4Mi43ODY4NzUgNDcuMTg3NVEyODYuMDIxMjUgNDYuMjAzMTI1IDI4OS40NjY1NjI1IDQ2LjIwMzEyNVEyOTEuODU3MTg3NSA0Ni4yMDMxMjUgMjk0LjUyOTA2MjUgNDYuNzY1NjI1UTI5Ny4yMDA5Mzc1IDQ3LjMyODEyNSAyOTkuNTU2NDA2MjUgNDguODA0Njg3NVEzMDEuOTExODc1IDUwLjI4MTI1IDMwMy4zODg0Mzc1IDUyLjk1MzEyNVEzMDQuODY1IDU1LjYyNSAzMDQuODY1IDU5LjkxNDA2MjVWODYuMEgyOTcuMzc2NzE4NzVWODAuNjIxMDkzNzVIMjk2Ljk5UTI5Ni4yMTY1NjI1IDgyLjEzMjgxMjUgMjk0LjcwNDg0Mzc1IDgzLjU3NDIxODc1UTI5My4xOTMxMjUgODUuMDE1NjI1IDI5MC44OTAzOTA2MjUgODUuOTQ3MjY1NjI1UTI4OC41ODc2NTYyNSA4Ni44Nzg5MDYyNSAyODUuMzg4NDM3NSA4Ni44Nzg5MDYyNVpNMjg3LjExMTA5Mzc1IDgwLjY1NjI1UTI5MC4yNzUxNTYyNSA4MC42NTYyNSAyOTIuNTI1MTU2MjUgNzkuNDI1NzgxMjVRMjk0Ljc3NTE1NjI1IDc4LjE5NTMxMjUgMjk1Ljk3MDQ2ODc1IDc2LjE1NjI1UTI5Ny4xNjU3ODEyNSA3NC4xMTcxODc1IDI5Ny4xNjU3ODEyNSA3MS44MzIwMzEyNVY2Ni44MDQ2ODc1UTI5Ni43NDM5MDYyNSA2Ny4yMjY1NjI1IDI5NS41NjYxNzE4NzUgNjcuNTYwNTQ2ODc1UTI5NC4zODg0Mzc1IDY3Ljg5NDUzMTI1IDI5Mi44NzY3MTg3NSA2OC4xNTgyMDMxMjVRMjkxLjM2NSA2OC40MjE4NzUgMjg5Ljk1ODc1IDY4LjU5NzY1NjI1UTI4OC41NTI1IDY4Ljc3MzQzNzUgMjg3LjYzODQzNzUgNjguODc4OTA2MjVRMjg1LjQ1ODc1IDY5LjE2MDE1NjI1IDI4My42NDgyMDMxMjUgNjkuODI4MTI1UTI4MS44Mzc2NTYyNSA3MC40OTYwOTM3NSAyODAuNzY1MzkwNjI1IDcxLjcyNjU2MjVRMjc5LjY5MzEyNSA3Mi45NTcwMzEyNSAyNzkuNjkzMTI1IDc0Ljk5NjA5Mzc1UTI3OS42OTMxMjUgNzYuODU5Mzc1IDI4MC42NTk5MjE4NzUgNzguMTI1UTI4MS42MjY3MTg3NSA3OS4zOTA2MjUgMjgzLjI3OTA2MjUgODAuMDIzNDM3NVEyODQuOTMxNDA2MjUgODAuNjU2MjUgMjg3LjExMTA5Mzc1IDgwLjY1NjI1WiBNMzI3LjIyNTc4MTI1IDg2LjQ5MjE4NzVRMzIzLjIxNzk2ODc1IDg2LjQ5MjE4NzUgMzIwLjE5NDUzMTI1IDg0LjgwNDY4NzVRMzE3LjE3MTA5Mzc1IDgzLjExNzE4NzUgMzE1LjUwMTE3MTg3NSA3OS44MTI1UTMxMy44MzEyNSA3Ni41MDc4MTI1IDMxMy44MzEyNSA3MS42NTYyNVY0Ni42OTUzMTI1SDMyMS41NjU2MjVWNzAuNzA3MDMxMjVRMzIxLjU2NTYyNSA3NC45NjA5Mzc1IDMyMy43OTgwNDY4NzUgNzcuMzUxNTYyNVEzMjYuMDMwNDY4NzUgNzkuNzQyMTg3NSAzMjkuODYyNSA3OS43NDIxODc1UTMzMi40OTkyMTg3NSA3OS43NDIxODc1IDMzNC41NTU4NTkzNzUgNzguNTk5NjA5Mzc1UTMzNi42MTI1IDc3LjQ1NzAzMTI1IDMzNy44MDc4MTI1IDc1LjI1OTc2NTYyNVEzMzkuMDAzMTI1IDczLjA2MjUgMzM5LjAwMzEyNSA2OS45Njg3NVY0Ni42OTUzMTI1SDM0Ni43Mzc1Vjg2LjBIMzM5LjM1NDY4NzVMMzM5LjMxOTUzMTI1IDc4LjMzNTkzNzVRMzM3LjcwMjM0Mzc1IDgyLjE2Nzk2ODc1IDMzNS4wMzA0Njg3NSA4NC4xMDE1NjI1UTMzMS43MjU3ODEyNSA4Ni40OTIxODc1IDMyNy4yMjU3ODEyNSA4Ni40OTIxODc1WiBNMzcwLjMyODc1IDg2Ljc3MzQzNzVRMzY1LjU0NzUgODYuNzczNDM3NSAzNjEuODIwOTM3NSA4NC4zMzAwNzgxMjVRMzU4LjA5NDM3NSA4MS44ODY3MTg3NSAzNTUuOTg1IDc3LjMzMzk4NDM3NVEzNTMuODc1NjI1IDcyLjc4MTI1IDM1My44NzU2MjUgNjYuNDUzMTI1UTM1My44NzU2MjUgNjAuMDU0Njg3NSAzNTYuMDIwMTU2MjUgNTUuNTE5NTMxMjVRMzU4LjE2NDY4NzUgNTAuOTg0Mzc1IDM2MS44OTEyNSA0OC41OTM3NVEzNjUuNjE3ODEyNSA0Ni4yMDMxMjUgMzcwLjMyODc1IDQ2LjIwMzEyNVEzNzMuOTg1IDQ2LjIwMzEyNSAzNzYuMjE3NDIxODc1IDQ3LjQxNjAxNTYyNVEzNzguNDQ5ODQzNzUgNDguNjI4OTA2MjUgMzc5LjcxNTQ2ODc1IDUwLjI0NjA5Mzc1UTM4MC45ODEwOTM3NSA1MS44NjMyODEyNSAzODEuNjQ5MDYyNSA1My4wOTM3NUgzODIuMDcwOTM3NVYzMy42MTcxODc1SDM4OS44MDUzMTI1Vjg2LjBIMzgyLjI4MTg3NVY3OS44NDc2NTYyNUgzODEuNjQ5MDYyNVEzODAuOTgxMDkzNzUgODEuMTEzMjgxMjUgMzc5LjY4MDMxMjUgODIuNzMwNDY4NzVRMzc4LjM3OTUzMTI1IDg0LjM0NzY1NjI1IDM3Ni4xMjk1MzEyNSA4NS41NjA1NDY4NzVRMzczLjg3OTUzMTI1IDg2Ljc3MzQzNzUgMzcwLjMyODc1IDg2Ljc3MzQzNzVaTTM3Mi4wMTYyNSA4MC4xOTkyMTg3NVEzNzUuMzIwOTM3NSA4MC4xOTkyMTg3NSAzNzcuNTg4NTE1NjI1IDc4LjQ0MTQwNjI1UTM3OS44NTYwOTM3NSA3Ni42ODM1OTM3NSAzODEuMDMzODI4MTI1IDczLjU3MjI2NTYyNVEzODIuMjExNTYyNSA3MC40NjA5Mzc1IDM4Mi4yMTE1NjI1IDY2LjM4MjgxMjVRMzgyLjIxMTU2MjUgNjIuMjY5NTMxMjUgMzgxLjA1MTQwNjI1IDU5LjIyODUxNTYyNVEzNzkuODkxMjUgNTYuMTg3NSAzNzcuNjIzNjcxODc1IDU0LjQ4MjQyMTg3NVEzNzUuMzU2MDkzNzUgNTIuNzc3MzQzNzUgMzcyLjAxNjI1IDUyLjc3NzM0Mzc1UTM2OC42MDYwOTM3NSA1Mi43NzczNDM3NSAzNjYuMzM4NTE1NjI1IDU0LjU3MDMxMjVRMzY0LjA3MDkzNzUgNTYuMzYzMjgxMjUgMzYyLjkyODM1OTM3NSA1OS40Mzk0NTMxMjVRMzYxLjc4NTc4MTI1IDYyLjUxNTYyNSAzNjEuNzg1NzgxMjUgNjYuMzgyODEyNVEzNjEuNzg1NzgxMjUgNzAuMjg1MTU2MjUgMzYyLjk0NTkzNzUgNzMuNDE0MDYyNVEzNjQuMTA2MDkzNzUgNzYuNTQyOTY4NzUgMzY2LjM5MTI1IDc4LjM3MTA5Mzc1UTM2OC42NzY0MDYyNSA4MC4xOTkyMTg3NSAzNzIuMDE2MjUgODAuMTk5MjE4NzVaIE0zOTguNzcxNTYyNSA4Ni4wVjQ2LjY5NTMxMjVINDA2LjUwNTkzNzVWODYuMFpNNDAyLjY3MzkwNjI1IDQwLjY4MzU5Mzc1UTQwMC42NyA0MC42ODM1OTM3NSAzOTkuMjQ2MTcxODc1IDM5LjM0NzY1NjI1UTM5Ny44MjIzNDM3NSAzOC4wMTE3MTg3NSAzOTcuODIyMzQzNzUgMzYuMTEzMjgxMjVRMzk3LjgyMjM0Mzc1IDM0LjE3OTY4NzUgMzk5LjI0NjE3MTg3NSAzMi44NDM3NVE0MDAuNjcgMzEuNTA3ODEyNSA0MDIuNjczOTA2MjUgMzEuNTA3ODEyNVE0MDQuNjc3ODEyNSAzMS41MDc4MTI1IDQwNi4xMTkyMTg3NSAzMi44NDM3NVE0MDcuNTYwNjI1IDM0LjE3OTY4NzUgNDA3LjU2MDYyNSAzNi4xMTMyODEyNVE0MDcuNTYwNjI1IDM4LjAxMTcxODc1IDQwNi4xMTkyMTg3NSAzOS4zNDc2NTYyNVE0MDQuNjc3ODEyNSA0MC42ODM1OTM3NSA0MDIuNjczOTA2MjUgNDAuNjgzNTkzNzVaIE00MzIuMjc2ODc1IDQ2LjY5NTMxMjVWNTIuOTg4MjgxMjVINDI0LjQzNzAzMTI1Vjc1LjM4MjgxMjVRNDI0LjQzNzAzMTI1IDc3LjczODI4MTI1IDQyNS40Mzg5ODQzNzUgNzguODQ1NzAzMTI1UTQyNi40NDA5Mzc1IDc5Ljk1MzEyNSA0MjguNzI2MDkzNzUgNzkuOTUzMTI1UTQyOS4zMjM3NSA3OS45NTMxMjUgNDMwLjMwODEyNSA3OS44MTI1UTQzMS4yOTI1IDc5LjY3MTg3NSA0MzEuOTk1NjI1IDc5LjUzMTI1TDQzMy4zNjY3MTg3NSA4NS43MTg3NVE0MzIuMTM2MjUgODYuMTQwNjI1IDQzMC43MyA4Ni4zMzM5ODQzNzVRNDI5LjMyMzc1IDg2LjUyNzM0Mzc1IDQyNy45NTI2NTYyNSA4Ni41MjczNDM3NVE0MjIuNjA4OTA2MjUgODYuNTI3MzQzNzUgNDE5LjY1NTc4MTI1IDgzLjc2NzU3ODEyNVE0MTYuNzAyNjU2MjUgODEuMDA3ODEyNSA0MTYuNzAyNjU2MjUgNzYuMDE1NjI1VjUyLjk4ODI4MTI1SDQxMC45NzIxODc1VjQ2LjY5NTMxMjVINDE2LjcwMjY1NjI1VjM3LjM0Mzc1SDQyNC40MzcwMzEyNVY0Ni42OTUzMTI1WiIgZmlsbD0iI0M5RDFEOSIvPjwvc3ZnPg==';
 const html = htm.bind(React.createElement);
 const {useState, useEffect, useMemo, useCallback, useRef} = React;
@@ -221,26 +221,33 @@ const Trash = (() => {
   return T;
 })();
 
-/* ================= 雲端備份同步（公司通用版）：Supabase＋公司存取碼（不需帳號登入），每專案一列（整份 JSON），以版本號防覆蓋 =================
-   本機仍是主要工作區（IndexedDB）；輸入一次存取碼後，已「上傳」連結的專案在儲存後自動備份。資料表不開放匿名讀寫，所有存取都經過驗證存取碼的資料庫函式。
-   版本號（雲端 version）記在 localStorage 的 ss.cv：上傳時必須等於雲端現行版本才寫入，否則視為衝突、停止自動上傳，由使用者選擇下載或覆蓋。 */
+/* ================= 雲端備份同步（公司通用版）：Supabase＋Google 帳號登入（只允許公司名單 ironaudit_members 上的帳號），每專案一列（整份 JSON），以版本號防覆蓋 =================
+   本機仍是主要工作區（IndexedDB）；登入一次（會自動續期）後，已「上傳」連結的專案在儲存後自動備份。資料表不開放直接讀寫，所有存取都經過資料庫函式驗證登入帳號與名單，作業紀錄的操作人由資料庫記登入帳號。
+   版本號（雲端 version）記在 localStorage 的 ss.cv：上傳時必須等於雲端現行版本才寫入，否則視為衝突、停止自動上傳，由使用者選擇下載或覆蓋。
+   Google 登入沿用公司 Supabase 的 Google 登入（與 PMIS 相同，Client ID 設在 Supabase，網頁不用設定）；雲端導入另外要求雲端硬碟唯讀權限。 */
 const SB_URL = 'https://xbdchvmxgmypcyawavju.supabase.co', SB_KEY = 'sb_publishable_0uY_x4ZsMW5o0Gsp5wWPSg_31_-9ban', CLOUD_MAX = 20 * 1024 * 1024;
+const GAuth = window.supabase?.createClient(SB_URL, SB_KEY, {auth: {persistSession: true, storageKey: 'ss.gauth', detectSessionInUrl: true, flowType: 'implicit'}});
+const CLOUD_ERR = {'not signed in': '登入已失效，請重新用 Google 登入', 'not a member': '這個帳號不在公司名單，請洽管理員加入', 'not admin': '需要管理員權限', 'cannot demote yourself': '不能取消自己的管理員身分', 'cannot remove yourself': '不能移除自己'};
 const Cloud = (() => {
-  const sb = window.supabase?.createClient(SB_URL, SB_KEY, {auth: {persistSession: false, autoRefreshToken: false, detectSessionInUrl: false}}), blocked = new Set();
+  const sb = GAuth, blocked = new Set();
   const cvAll = () => { try { return JSON.parse(localStorage.getItem('ss.cv') || '{}'); } catch { return {}; } };
-  const rpc = async (fn, args) => { const {data, error} = await sb.rpc(fn, {p_code: C.code, ...args}); if (error) { if (/bad access code/.test(error.message)) { C.setCode(''); throw new Error('存取碼不正確'); } throw new Error(error.message); } return data; };
-  const C = {code: (() => { try { return localStorage.getItem('ss.ccode') || ''; } catch { return ''; } })(), blocked, ok: !!sb,
-    setCode: c => { C.code = c; try { c ? localStorage.setItem('ss.ccode', c) : localStorage.removeItem('ss.ccode'); } catch {} },
+  const rpc = async (fn, args = {}) => { const {data, error} = await sb.rpc(fn, args);
+    if (error) { const k = Object.keys(CLOUD_ERR).find(k => error.message.includes(k)); if (k === 'not signed in') C.me = null; throw new Error(k ? CLOUD_ERR[k] : error.message); } return data; };
+  const C = {me: null, blocked, ok: !!sb, // me＝{email, role}；role 為 null 表示已登入但不在名單
+    on: () => !!C.me?.role,
+    whoami: async () => (C.me = (await sb.auth.getSession()).data.session ? await rpc('ironaudit_whoami') : null),
+    login: () => sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname, queryParams: {prompt: 'select_account'}}}),
+    logout: async () => { await sb.auth.signOut(); C.me = null; },
     v: id => cvAll()[id] ?? null,
     setV: (id, v) => { const m = cvAll(); if (v === undefined) delete m[id]; else m[id] = v; try { localStorage.setItem('ss.cv', JSON.stringify(m)); } catch {} },
-    list: () => rpc('ironaudit_list', {}),
-    settings: () => rpc('ironaudit_settings_get', {}),
+    list: () => rpc('ironaudit_list'),
+    settings: () => rpc('ironaudit_settings_get'),
     saveSettings: v => rpc('ironaudit_settings_set', {p_val: v}),
     pull: id => rpc('ironaudit_pull', {p_id: id}),
-    remove: (id, actor) => rpc('ironaudit_delete', {p_id: id, p_actor: actor}), // 雲端先封存一份再刪除
-    archive: (p, reason, actor) => rpc('ironaudit_archive_doc', {p_id: p.id, p_name: p.info?.name || '', p_doc: p, p_reason: reason, p_actor: actor}),
-    /* 封存管理（管理員碼，與公司存取碼分開） */
-    admin: async (fn, args) => { const {data, error} = await sb.rpc('ironaudit_admin_' + fn, args); if (error) throw new Error(/bad admin code/.test(error.message) ? '管理員碼不正確' : error.message); return data; },
+    remove: id => rpc('ironaudit_delete', {p_id: id}), // 雲端先封存一份再刪除
+    archive: (p, reason) => rpc('ironaudit_archive_doc', {p_id: p.id, p_name: p.info?.name || '', p_doc: p, p_reason: reason}),
+    /* 封存管理與成員名單（限管理員帳號） */
+    admin: (fn, args) => rpc('ironaudit_admin_' + fn, args),
     /* 回傳 'ok' 或 'conflict'；force＝先把版本號對齊雲端現況再覆蓋 */
     push: async (p, force) => {
       if (blocked.has(p.id) && !force) return 'conflict';
@@ -2572,9 +2579,8 @@ const seqCmp = (a, b) => String(a).localeCompare(String(b), 'zh-Hant', {numeric:
 /* 清除匯入的資料與填報，保留專案本身（編號、工程資料、設定），供重新匯入 */
 function clearProjectData(d) { d.items = []; d.schedule = []; d.schedAudit = []; d.logs = {}; d.inspections = []; d.supervisions = []; d.forms = []; d.flags = []; }
 const DRIVE_API ='https://www.googleapis.com/drive/v3/files';
-/* Google 登入沿用公司 Supabase 的 Google 登入（與 PMIS 相同，Client ID 設在 Supabase，網頁不用設定），登入時要求雲端硬碟唯讀權限；
-   回到本頁後 session.provider_token 就是 Google 存取權杖，可直接呼叫 Drive API。 */
-const GAuth = window.supabase?.createClient(SB_URL, SB_KEY, {auth: {persistSession: true, storageKey: 'ss.gauth', detectSessionInUrl: true, flowType: 'implicit'}});
+/* 雲端導入用同一個 Google 登入（GAuth，見雲端同步段），登入時要求雲端硬碟唯讀權限；
+   回到本頁後 session.provider_token 就是 Google 存取權杖，可直接呼叫 Drive API。只為雲端同步登入時沒有硬碟權限（Drive 回 403 insufficient scopes），改走重新授權。 */
 const driveTokenNow = async () => (await GAuth?.auth.getSession())?.data.session?.provider_token || null;
 const driveLogin = () => { sessionStorage.setItem('ss.gimport', '1');
   return GAuth.auth.signInWithOAuth({provider: 'google', options: {scopes: 'https://www.googleapis.com/auth/drive.readonly', redirectTo: location.origin + location.pathname, queryParams: {prompt: 'consent'}}}); };
@@ -2624,7 +2630,7 @@ function DriveImport({existing, onCreate, onReplace, onClose, auto}) {
   const [cands, setCands] = useState(null), [sel, setSel] = useState(() => new Set()), [log, setLog] = useState([]), [busy, setBusy] = useState(false), [redo, setRedo] = useState(false);
   useEffect(() => { if (auto) start(); }, []);
   const say = m => setLog(l => [...l, m]);
-  const fail = async e => { if (/ 401/.test(e.message)) { await GAuth.auth.signOut(); return driveLogin(); } say('失敗：' + e.message); console.error(e); };
+  const fail = async e => { if (/ 401|insufficient authentication scopes/i.test(e.message)) return driveLogin(); say('失敗：' + e.message); console.error(e); };
   const load = async (tk, stk) => { setLoadingF(true); setCands(null);
     try { const c = stk.at(-1);
       if (!c) { const dr = await (await driveFetch(tk, 'https://www.googleapis.com/drive/v3/drives?pageSize=100')).json();
@@ -2688,18 +2694,17 @@ function DriveImport({existing, onCreate, onReplace, onClose, auto}) {
 }
 
 function DelModal({p, online, inCloud, onDel, onClose}) {
-  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [typed, setTyped] = useState(''), [actor, setActor] = useState(() => { try { return localStorage.getItem('ss.actor') || ''; } catch { return ''; } });
+  const [busy, setBusy] = useState(false), [err, setErr] = useState(''), [typed, setTyped] = useState('');
   const nameOk = online || [p.info.name, pname(p)].some(n => typed.trim() === (n || '').trim());
   const go = async c => { setBusy(true); setErr('');
-    try { try { localStorage.setItem('ss.actor', actor.trim()); } catch {}
-      if (!online) downloadBlob(new Blob([JSON.stringify(p, null, 1)], {type: 'application/json'}), `${p.info.name || '專案'}_刪除前備份_${todayISO().replace(/-/g, '')}.json`);
-      await onDel(c, actor.trim() || '未具名'); } catch (e) { setErr(e.message); setBusy(false); } };
+    try { if (!online) downloadBlob(new Blob([JSON.stringify(p, null, 1)], {type: 'application/json'}), `${p.info.name || '專案'}_刪除前備份_${todayISO().replace(/-/g, '')}.json`);
+      await onDel(c); } catch (e) { setErr(e.message); setBusy(false); } };
   return html`<${Modal} title=${`刪除專案「${pname(p)}」`} onClose=${onClose}>
     <div className="mute" style=${{marginBottom: '8px'}}>本機專案移到「最近刪除」，${TRASH_DAYS} 天內可復原。</div>
     ${online ? html`<div role="status" className="msg ok">刪除前會先封存到公司雲端，誤刪可請管理員還原。${inCloud ? '雲端備份是否一起刪除請在下方選擇。' : ''}</div>`
       : html`<div role="status" className="msg warn">未連線雲端，刪除時會先下載 JSON 備份。請輸入專案名稱（或簡稱「${pname(p)}」）確認：
         <input aria-label="輸入專案名稱確認刪除" style=${{width: '100%', marginTop: '6px'}} placeholder=${pname(p)} value=${typed} onChange=${e => setTyped(e.target.value)} /></div>`}
-    ${online && html`<label className="f" style=${{margin: '8px 0'}}>操作人<input value=${actor} onChange=${e => setActor(e.target.value)} placeholder="你的姓名" /></label>`}
+    ${online && html`<div className="mute" style=${{margin: '8px 0'}}>操作人：${Cloud.me.email}（自動記錄在封存檔與作業紀錄）</div>`}
     <div className="row">
       <button className="b d" disabled=${busy || !nameOk} onClick=${() => go(false)}>${inCloud ? '只刪除本機（保留雲端備份）' : online ? '刪除本機專案' : '下載備份並刪除'}</button>
       ${inCloud && html`<button className="b d" disabled=${busy} onClick=${() => go(true)}>本機及雲端都刪除</button>`}
@@ -2720,60 +2725,65 @@ function TrashModal({list, onRestore, onPurge, onClose}) {
     ${err && html`<div role="status" className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}</${Modal}>`;
 }
 function ArchiveAdmin({onClose}) {
-  const [code, setCode] = useState(() => sessionStorage.getItem('ss.admin') || ''), [inp, setInp] = useState(''), [tab, setTab] = useState('arc');
-  const [arcs, setArcs] = useState(null), [logs, setLogs] = useState(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [open, setOpen] = useState(null);
-  const [actor, setActor] = useState(() => { try { return localStorage.getItem('ss.actor') || ''; } catch { return ''; } });
-  const who = () => { try { localStorage.setItem('ss.actor', actor.trim()); } catch {} return actor.trim() || '管理員'; };
-  const load = async c => { setBusy(true); setMsg('');
-    try { const [a, l] = await Promise.all([Cloud.admin('list', {p_admin: c}), Cloud.admin('log', {p_admin: c})]); setArcs(a); setLogs(l); setCode(c); sessionStorage.setItem('ss.admin', c); }
-    catch (e) { setMsg(e.message); if (/管理員碼/.test(e.message)) { setCode(''); sessionStorage.removeItem('ss.admin'); } } setBusy(false); };
-  useEffect(() => { if (code) load(code); }, []);
-  const act = async (fn, a) => { setBusy(true); setMsg(''); try { await fn(); await load(code); } catch (e) { setMsg(e.message); setBusy(false); } };
-  const view = async a => act(async () => { const d = await Cloud.admin('get', {p_admin: code, p_archive_id: a.archive_id}); downloadBlob(new Blob([JSON.stringify(d, null, 1)], {type: 'application/json'}), `${a.name || '專案'}_封存${a.archive_id}.json`); });
+  const [tab, setTab] = useState('arc'), [arcs, setArcs] = useState(null), [logs, setLogs] = useState(null), [mems, setMems] = useState(null), [busy, setBusy] = useState(false), [msg, setMsg] = useState(''), [open, setOpen] = useState(null);
+  const [nEmail, setNEmail] = useState(''), [nRole, setNRole] = useState('member'), me = Cloud.me.email;
+  const load = async () => { setBusy(true);
+    try { const [a, l, m] = await Promise.all([Cloud.admin('list'), Cloud.admin('log'), Cloud.admin('members')]); setArcs(a); setLogs(l); setMems(m); } catch (e) { setMsg(e.message); } setBusy(false); };
+  useEffect(() => { load(); }, []);
+  const act = async fn => { setBusy(true); setMsg(''); try { await fn(); await load(); } catch (e) { setMsg(e.message); setBusy(false); } };
+  const view = async a => act(async () => { const d = await Cloud.admin('get', {p_archive_id: a.archive_id}); downloadBlob(new Blob([JSON.stringify(d, null, 1)], {type: 'application/json'}), `${a.name || '專案'}_封存${a.archive_id}.json`); });
   const restore = a => { if (!confirm(`還原封存檔「${a.name}」到公司雲端？\n不會覆蓋現有專案，同編號時另存新專案。`)) return;
-    act(async () => { const r = await Cloud.admin('restore', {p_admin: code, p_archive_id: a.archive_id, p_actor: who()}); setTimeout(() => setMsg(`已還原為雲端專案「${r.name}」，到「雲端同步」按「下載到本機」即可使用。`)); }); };
+    act(async () => { const r = await Cloud.admin('restore', {p_archive_id: a.archive_id}); setTimeout(() => setMsg(`已還原為雲端專案「${r.name}」，到「雲端同步」按「下載到本機」即可使用。`)); }); };
   const purge = a => { if (!confirm(`永久刪除封存檔「${a.name}」（${new Date(a.archived_at).toLocaleString('zh-TW')}）？無法復原。`)) return;
-    act(() => Cloud.admin('purge', {p_admin: code, p_archive_id: a.archive_id, p_actor: who()})); };
+    act(() => Cloud.admin('purge', {p_archive_id: a.archive_id})); };
+  const okEmail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(nEmail.trim());
+  const addMem = () => okEmail && act(async () => { await Cloud.admin('member_set', {p_email: nEmail.trim(), p_role: nRole}); setNEmail(''); });
+  const setRole = (m, role) => act(() => Cloud.admin('member_set', {p_email: m.email, p_role: role}));
+  const delMem = m => { if (!confirm(`從公司名單移除「${m.email}」？移除後這個帳號就無法使用雲端同步。`)) return; act(() => Cloud.admin('member_remove', {p_email: m.email})); };
   const t = v => v ? new Date(v).toLocaleString('zh-TW', {hour12: false}) : '';
   return html`<${Modal} title="封存管理（管理員）" onClose=${onClose}>
-    ${!code ? html`<div className="mute">輸入管理員碼以管理封存檔與作業紀錄。</div>
-      <div className="row" style=${{marginTop: '8px'}}><input type="password" placeholder="管理員碼" aria-label="管理員碼" autoComplete="current-password" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) load(inp.trim()); }} />
-        <button className="b p" disabled=${busy || !inp.trim()} onClick=${() => load(inp.trim())}>${busy ? '驗證中…' : '確定'}</button></div>`
-    : html`<div className="row" style=${{justifyContent: 'space-between', marginBottom: '6px'}}>
-        <span className="row"><button className=${'b' + (tab === 'arc' ? ' p' : '')} onClick=${() => setTab('arc')}>封存檔（${arcs?.length ?? 0}）</button><button className=${'b' + (tab === 'log' ? ' p' : '')} onClick=${() => setTab('log')}>作業紀錄</button></span>
-        <label className="row mute">操作人 <input style=${{width: '120px'}} value=${actor} onChange=${e => setActor(e.target.value)} placeholder="你的姓名" /></label></div>
-      ${tab === 'arc' ? (arcs?.length ? html`<div className="tw" style=${{maxHeight: '55vh'}}><table><thead><tr><th>封存時間</th><th>專案</th><th>原因／操作人</th><th></th></tr></thead><tbody>${arcs.map(a => html`
-        <tr key=${a.archive_id}><td className="nw">${t(a.archived_at)}</td>
-          <td><a href="#" onClick=${e => { e.preventDefault(); setOpen(open === a.archive_id ? null : a.archive_id); }}>${a.name || a.project_id}</a>
-            ${open === a.archive_id && html`<div className="mute" style=${{fontSize: '12px', marginTop: '4px'}}>專案編號 ${a.project_id}・契約項目 ${a.items}・施工日誌 ${a.logs} 天・查驗 ${a.inspections} 筆・${(a.size / 1024).toFixed(0)} KB${a.updated_at ? '・資料時間 ' + t(a.updated_at) : ''}</div>`}</td>
-          <td>${a.reason}<div className="mute">${a.actor || '未具名'}</div></td>
-          <td className="nw"><button className="b s" disabled=${busy} onClick=${() => view(a)}>下載檢視</button> <button className="b s" disabled=${busy} onClick=${() => restore(a)}>還原</button> <button className="b s d" disabled=${busy} onClick=${() => purge(a)}>刪除</button></td></tr>`)}</tbody></table></div>`
+    ${html`<div className="row" style=${{marginBottom: '6px'}}>
+        ${[['arc', `封存檔（${arcs?.length ?? 0}）`], ['log', '作業紀錄'], ['mem', `成員（${mems?.length ?? 0}）`]].map(([k, t]) => html`<button key=${k} aria-pressed=${tab === k} className=${'b' + (tab === k ? ' p' : '')} onClick=${() => setTab(k)}>${t}</button>`)}</div>
+      ${tab === 'mem' ? html`<div className="mute" style=${{marginBottom: '6px'}}>名單上的 Google 帳號才能使用雲端同步。</div>
+        <div className="row" style=${{marginBottom: '8px'}}><input type="email" aria-label="要加入的 Google 帳號" placeholder="name@gmail.com" autoComplete="off" value=${nEmail} onChange=${e => setNEmail(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter') addMem(); }} style=${{flex: '1 1 200px'}} />
+          <select aria-label="角色" value=${nRole} onChange=${e => setNRole(e.target.value)}><option value="member">一般成員</option><option value="admin">管理員</option></select>
+          <button className="b" disabled=${busy || !okEmail} onClick=${addMem}>加入</button></div>
+        ${mems?.length ? html`<div className="tw" style=${{maxHeight: '45vh'}}><table><thead><tr><th>帳號</th><th>角色</th><th></th></tr></thead><tbody>${mems.map(m => html`
+          <tr key=${m.email}><td style=${{overflowWrap: 'anywhere'}}>${m.email}${m.email === me ? '（你）' : ''}<div className="mute" style=${{fontSize: '12px'}}>${t(m.added_at)}・${m.added_by}</div></td>
+            <td className="nw"><select aria-label=${'角色：' + m.email} value=${m.role} disabled=${busy || m.email === me} onChange=${e => setRole(m, e.target.value)}><option value="member">一般成員</option><option value="admin">管理員</option></select></td>
+            <td className="nw">${m.email !== me && html`<button className="b s d" disabled=${busy} onClick=${() => delMem(m)}>移除</button>`}</td></tr>`)}</tbody></table></div>`
+          : html`<div className="empty">${mems ? '名單是空的' : '載入中…'}</div>`}`
+      : tab === 'arc' ? (arcs?.length ? html`<div className="tw" style=${{maxHeight: '55vh'}}><table><thead><tr><th>封存檔（新的在前）</th></tr></thead><tbody>${arcs.map(a => html`
+        <tr key=${a.archive_id}><td style=${{overflowWrap: 'anywhere'}}><a href="#" onClick=${e => { e.preventDefault(); setOpen(open === a.archive_id ? null : a.archive_id); }}>${a.name || a.project_id}</a>
+            ${open === a.archive_id && html`<div className="mute" style=${{fontSize: '12px', marginTop: '4px'}}>專案編號 ${a.project_id}・契約項目 ${a.items}・施工日誌 ${a.logs} 天・查驗 ${a.inspections} 筆・${(a.size / 1024).toFixed(0)} KB${a.updated_at ? '・資料時間 ' + t(a.updated_at) : ''}</div>`}
+            <div className="mute">${t(a.archived_at)}・${a.reason}・${a.actor || '未具名'}</div>
+            <div className="row" style=${{marginTop: '4px'}}><button className="b s" disabled=${busy} onClick=${() => view(a)}>下載檢視</button><button className="b s" disabled=${busy} onClick=${() => restore(a)}>還原</button><button className="b s d" disabled=${busy} onClick=${() => purge(a)}>刪除</button></div></td></tr>`)}</tbody></table></div>`
         : html`<div className="empty">沒有封存檔</div>`)
-      : (logs?.length ? html`<div className="tw" style=${{maxHeight: '55vh'}}><table><thead><tr><th>時間</th><th>動作</th><th>專案</th><th>操作人</th><th>說明</th></tr></thead><tbody>${logs.map(l => html`
-        <tr key=${l.log_id}><td className="nw">${t(l.at)}</td><td className="nw">${l.action}</td><td>${l.name || l.project_id}</td><td className="nw">${l.actor || '未具名'}</td><td>${l.detail}</td></tr>`)}</tbody></table></div>`
-        : html`<div className="empty">尚無作業紀錄</div>`)}
-      <div className="row" style=${{marginTop: '8px'}}><button className="b s" onClick=${() => { sessionStorage.removeItem('ss.admin'); setCode(''); setArcs(null); }}>登出管理員</button></div>`}
+      : (logs?.length ? html`<div className="tw" style=${{maxHeight: '55vh'}}><table><thead><tr><th>作業紀錄（新的在前）</th></tr></thead><tbody>${logs.map(l => html`
+        <tr key=${l.log_id}><td style=${{overflowWrap: 'anywhere'}}><b>${l.action}</b>　${[l.name || l.project_id, l.detail].filter(Boolean).join('：')}<div className="mute">${t(l.at)}・${l.actor || '未具名'}</div></td></tr>`)}</tbody></table></div>`
+        : html`<div className="empty">尚無作業紀錄</div>`)}`}
     ${msg && html`<div className=${'msg ' + (/已還原/.test(msg) ? 'ok' : 'warn')} style=${{marginTop: '8px'}}>${msg}</div>`}</${Modal}>`;
 }
 const SYNC_LABEL = {ok: '已同步', saving: '上傳中…', behind: '雲端有較新版本', conflict: '版本衝突（已停止自動上傳）', error: '上傳失敗'};
-function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onPush, onCode}) {
-  const [adm, setAdm] = useState(false), [inp, setInp] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState('');
+function CloudModal({me, projects, remote, st, onClose, onRefresh, onPull, onPush, onLogout}) {
+  const [adm, setAdm] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState('');
   const run = async fn => { setBusy(true); setErr(''); try { await fn(); } catch (e) { setErr(e.message); } setBusy(false); };
   const rows = [...new Map([...projects.map(x => [x.id, 1]), ...remote.map(r => [r.id, 1])]).keys()].map(id => ({id, local: projects.find(x => x.id === id), remote: remote.find(r => r.id === id)}));
   return html`<${Modal} title="雲端備份同步" onClose=${onClose}>
     ${!Cloud.ok ? html`<div role="status" className="msg warn">無法載入雲端元件，請確認網路後重新整理。</div>`
-    : !code ? html`<div className="mute">輸入公司存取碼（只需一次）以使用雲端備份。</div>
-      <div className="row" style=${{marginTop: '8px'}}><input placeholder="公司存取碼" aria-label="公司存取碼" autoComplete="current-password" value=${inp} onChange=${e => setInp(e.target.value)} onKeyDown=${e => { if (e.key === 'Enter' && inp.trim()) run(() => onCode(inp)); }} />
-        <button className="b p" disabled=${busy || !inp.trim()} onClick=${() => run(() => onCode(inp))}>${busy ? '驗證中…' : '確定'}</button></div>`
-    : html`<div className="row" style=${{justifyContent: 'space-between'}}><span className="mute">已連線到公司雲端</span>
-        <span className="row"><button className="b" disabled=${busy} onClick=${() => run(onRefresh)}>重新整理</button><button className="b" onClick=${() => setAdm(true)}>封存管理</button><button className="b" onClick=${() => { Cloud.setCode(''); onCode(''); }}>清除存取碼</button></span></div>
+    : !me ? html`<div className="mute">用公司名單上的 Google 帳號登入（只需一次）以使用雲端備份。</div>
+      <div className="row" style=${{marginTop: '8px'}}><button className="b p" disabled=${busy} onClick=${() => run(Cloud.login)}>${busy ? '前往 Google…' : '用 Google 登入'}</button></div>`
+    : !me.role ? html`<div role="status" className="msg warn">帳號 ${me.email} 不在公司名單，請洽管理員加入，或改用其他帳號。</div>
+      <div className="row" style=${{marginTop: '8px'}}><button className="b p" disabled=${busy} onClick=${() => run(onRefresh)}>重新整理</button><button className="b" disabled=${busy} onClick=${() => run(onLogout)}>登出換帳號</button></div>`
+    : html`<div className="row" style=${{justifyContent: 'space-between'}}><span className="mute" style=${{wordBreak: 'break-all'}}>已登入 ${me.email}${me.role === 'admin' ? '（管理員）' : ''}</span>
+        <span className="row"><button className="b" disabled=${busy} onClick=${() => run(onRefresh)}>重新整理</button>${me.role === 'admin' && html`<button className="b" onClick=${() => setAdm(true)}>封存與成員管理</button>`}<button className="b" disabled=${busy} onClick=${() => run(onLogout)}>登出</button></span></div>
       <div className="mute" style=${{margin: '6px 0'}}>上傳後會自動備份（含掃描檔，上限 ${CLOUD_MAX / 1048576} MB）；雲端有較新版本時會提示。</div>
       ${rows.length ? html`<div className="tw"><table><thead><tr><th>專案</th><th>雲端版本</th><th>狀態</th><th></th></tr></thead><tbody>${rows.map(({id, local, remote: r}) => {
         const linked = Cloud.v(id) != null, s = st[id], dis = busy || s === 'saving';
         const label = !r ? '僅在本機' : !local ? '僅在雲端' : !linked ? '尚未連結（雲端已有同編號專案）' : SYNC_LABEL[s] || (r.version > Cloud.v(id) ? SYNC_LABEL.behind : '已同步');
-        return html`<tr key=${id}><td title=${local ? local.info.name : r.name}>${local ? pname(local) : autoShort(r.name)}</td><td className="nw">${r ? `v${r.version}・${roc(r.updated_at.slice(0, 10))}` : '—'}</td><td>${label}</td>
-          <td className="nw">${!r && local && html`<button className="b p" disabled=${dis} onClick=${() => run(() => onPush(local, false))}>上傳到雲端</button>`}
-            ${r && !local && html`<button className="b p" disabled=${dis} onClick=${() => run(() => onPull(id, false))}>下載到本機</button>`}
+        return html`<tr key=${id}><td title=${local ? local.info.name : r.name}>${local ? pname(local) : autoShort(r.name)}</td><td>${r ? `v${r.version}・${roc(r.updated_at.slice(0, 10))}` : '—'}</td><td className="nw">${label}</td>
+          <td className="nw">${!r && local && html`<button className="b" disabled=${dis} onClick=${() => run(() => onPush(local, false))}>上傳到雲端</button>`}
+            ${r && !local && html`<button className="b" disabled=${dis} onClick=${() => run(() => onPull(id, false))}>下載到本機</button>`}
             ${r && local && html`<button className="b" disabled=${dis} onClick=${() => run(() => onPull(id, true))}>下載雲端版</button> <button className="b" disabled=${dis} onClick=${() => run(() => onPush(local, true))}>以本機覆蓋雲端</button>`}</td></tr>`; })}</tbody></table></div>`
         : html`<div className="empty">尚無專案</div>`}`}
     ${err && html`<div role="status" className="msg warn" style=${{marginTop: '8px'}}>${err}</div>`}${adm && html`<${ArchiveAdmin} onClose=${() => setAdm(false)} />`}</${Modal}>`;
@@ -2781,21 +2791,22 @@ function CloudModal({code, projects, remote, st, onClose, onRefresh, onPull, onP
 
 function App() {
   const [projects, setProjects] = useState(null), [cur, setCur] = useState(null), [tab, setTab] = useState('home'), [preset, setPreset] = useState(null), [pick, setPick] = useState(null), [drv, setDrv] = useState(() => sessionStorage.getItem('ss.gimport') === '1');
-  const [cc, setCc] = useState(Cloud.code), [cloudOpen, setCloudOpen] = useState(false), [remote, setRemote] = useState([]), [syncSt, setSyncSt] = useState({}), chain = useRef({});
+  const [me, setMe] = useState(null), [cloudOpen, setCloudOpen] = useState(false), [remote, setRemote] = useState([]), [syncSt, setSyncSt] = useState({}), chain = useRef({});
   useEffect(() => { Store.list().then(l => { l.forEach(x => { if (migrateProject(x)) Store.put(x); }); setProjects(l); const last = localStorage.getItem('ss.cur'); setCur((l.find(x => x.id === last) || l[0])?.id || null); }); }, []);
   const p = projects?.find(x => x.id === cur);
   const saveT = useRef({});
   const setSt = (id, v) => setSyncSt(s => s[id] === v ? s : {...s, [id]: v});
   const syncUp = (n, force) => chain.current[n.id] = (chain.current[n.id] || Promise.resolve()).then(async () => { setSt(n.id, 'saving');
     try { const r = await Cloud.push(n, force); setSt(n.id, r); if (r === 'conflict') await refresh(); } catch (e) { console.error(e); setSt(n.id, 'error'); throw e; } });
-  const persist = async n => { await Store.put(n); if (Cloud.code && Cloud.v(n.id) != null) syncUp(n, false).catch(() => {}); };
-  const refresh = async () => { if (!Cloud.code) return; const l = await Cloud.list(); setRemote(l);
+  const persist = async n => { await Store.put(n); if (Cloud.on() && Cloud.v(n.id) != null) syncUp(n, false).catch(() => {}); };
+  const refresh = async () => { if (!Cloud.ok) return; try { setMe(await Cloud.whoami()); } catch (e) { setMe(Cloud.me); throw e; }
+    if (!Cloud.on()) { setRemote([]); return; } const l = await Cloud.list(); setRemote(l);
     setSyncSt(s => { const m = {...s}; l.forEach(r => { const v = Cloud.v(r.id); if (v == null || m[r.id] === 'saving') return;
       if (r.version > v) { m[r.id] = m[r.id] === 'conflict' ? 'conflict' : 'behind'; Cloud.blocked.add(r.id); } else if (m[r.id] === 'behind' || m[r.id] === undefined) { m[r.id] = 'ok'; Cloud.blocked.delete(r.id); } }); return m; }); };
   const pullCloud = async (id, overwrite) => { if (overwrite && !confirm('將以雲端版本覆蓋本機這個專案（本機尚未上傳的修改會消失），確定嗎？')) return;
     const {doc, version} = await Cloud.pull(id), n = {...newProject(), ...doc, settings: {...newProject().settings, ...doc.settings}}; migrateProject(n); await Store.put(n);
     setProjects(ps => ps.some(x => x.id === id) ? ps.map(x => x.id === id ? n : x) : [...ps, n]); Cloud.setV(id, version); Cloud.blocked.delete(id); setSt(id, 'ok'); setCur(c => c || id); await refresh(); };
-  const setCode = async c => { c = c.trim().toUpperCase().replace(/[\s-]/g, ''); Cloud.setCode(c); setCc(c); if (!c) { setRemote([]); setSyncSt({}); return; } try { await refresh(); } catch (e) { setCc(''); throw e; } };
+  const logout = async () => { await Cloud.logout(); setMe(null); setRemote([]); setSyncSt({}); };
   const pushCloud = async (n, force) => { if (force && !confirm('將以本機版本覆蓋雲端這個專案（同事在雲端的修改會消失），確定嗎？')) return;
     await syncUp(n, force); await refresh(); };
   useEffect(() => { refresh().catch(console.error); const t = setInterval(() => refresh().catch(() => {}), 60000), f = () => refresh().catch(() => {}); window.addEventListener('focus', f); return () => { clearInterval(t); window.removeEventListener('focus', f); }; }, []);
@@ -2809,9 +2820,9 @@ function App() {
   useEffect(() => { loadTrash(); }, []);
   const del = () => { refresh().catch(() => {}); setDelAsk(true); };
   /* 保險機制：有連公司雲端→刪除前先把本機這份封存到雲端（失敗就不刪）；沒連雲端→由刪除視窗先下載 JSON 備份 */
-  const doDel = async (cloudToo, actor) => {
-    if (cc) await Cloud.archive(p, cloudToo ? '刪除本機及雲端前備份（本機版本）' : '刪除本機前備份', actor);
-    if (cloudToo) { const r = await Cloud.remove(p.id, actor); if (!r.ok) throw new Error('雲端找不到這個專案的備份'); Cloud.setV(p.id, undefined); Cloud.blocked.delete(p.id); }
+  const doDel = async cloudToo => {
+    if (Cloud.on()) await Cloud.archive(p, cloudToo ? '刪除本機及雲端前備份（本機版本）' : '刪除本機前備份');
+    if (cloudToo) { const r = await Cloud.remove(p.id); if (!r.ok) throw new Error('雲端找不到這個專案的備份'); Cloud.setV(p.id, undefined); Cloud.blocked.delete(p.id); }
     await Trash.put(p); await Store.del(p.id); const rest = projects.filter(x => x.id !== p.id); setProjects(rest); setCur(rest[0]?.id || null); setTab('home'); setDelAsk(false); loadTrash(); if (cloudToo) refresh().catch(() => {}); };
   const trashRestore = async x => { const n = x.doc, ex = projects.find(y => y.id === n.id);
     if (ex && !confirm(`本機已有同編號專案「${ex.info.name}」，要以刪除前的版本覆蓋嗎？`)) return;
@@ -2829,12 +2840,12 @@ function App() {
     <header><h1 style=${{display: "flex", alignItems: "center", gap: "10px"}}><img src=${LOGO_DARK} alt="Ironaudit" style=${{height: "30px"}} /><span className="ver" style=${{fontSize: "13px", fontWeight: "normal", opacity: .75}}>智慧監造報表</span><span title="系統版本" style=${{fontSize: "12px", fontWeight: "normal", opacity: .75}}>${APP_VERSION}</span></h1>
       <div className="hbtn"><button className="b" onClick=${create}>＋ 新增</button>
       <button className="b" onClick=${() => setDrv(true)}>☁ 雲端導入</button>
-      <button className="b" onClick=${() => { setCloudOpen(true); refresh().catch(console.error); }} title=${cc ? '已連線公司雲端' : '輸入公司存取碼'}>⇅ 雲端同步${p && cc && syncSt[p.id] ? '（' + SYNC_LABEL[syncSt[p.id]].replace(/（.*/, '') + '）' : ''}</button>
+      <button className="b" onClick=${() => { setCloudOpen(true); refresh().catch(console.error); }} title=${me?.role ? '已登入 ' + me.email : '用 Google 登入'}>⇅ 雲端同步${p && me?.role && syncSt[p.id] ? '（' + SYNC_LABEL[syncSt[p.id]].replace(/（.*/, '') + '）' : ''}</button>
       ${trash.length > 0 && html`<button className="b" onClick=${() => { loadTrash(); setTrashOpen(true); }} title=${`本機刪除的專案，${TRASH_DAYS} 天內可復原`}>🗑 最近刪除（${trash.length}）</button>`}</div>
       <select value=${cur || ''} onChange=${e => setCur(e.target.value)} aria-label="選擇專案">${!projects.length && html`<option value="">（尚無專案）</option>`}${[...projects].sort((a, b) => seqCmp(a.info.name, b.info.name)).map(x => html`<option key=${x.id} value=${x.id} title=${x.info.name}>${pname(x)}</option>`)}</select></header>
-    ${delAsk && p && html`<${DelModal} p=${p} online=${!!cc} inCloud=${!!cc && remote.some(r => r.id === p.id)} onDel=${doDel} onClose=${() => setDelAsk(false)} />`}
+    ${delAsk && p && html`<${DelModal} p=${p} online=${!!me?.role} inCloud=${!!me?.role && remote.some(r => r.id === p.id)} onDel=${doDel} onClose=${() => setDelAsk(false)} />`}
     ${trashOpen && html`<${TrashModal} list=${trash} onRestore=${trashRestore} onPurge=${trashPurge} onClose=${() => setTrashOpen(false)} />`}
-    ${cloudOpen && html`<${CloudModal} code=${cc} projects=${projects} remote=${remote} st=${syncSt} onClose=${() => setCloudOpen(false)} onRefresh=${refresh} onPull=${pullCloud} onPush=${pushCloud} onCode=${setCode} />`}
+    ${cloudOpen && html`<${CloudModal} me=${me} projects=${projects} remote=${remote} st=${syncSt} onClose=${() => setCloudOpen(false)} onRefresh=${refresh} onPull=${pullCloud} onPush=${pushCloud} onLogout=${logout} />`}
     ${drv && html`<${DriveImport} auto=${(() => { const a = sessionStorage.getItem('ss.gimport') === '1'; sessionStorage.removeItem('ss.gimport'); return a; })()} existing=${projects} onCreate=${addProject} onReplace=${replaceProject} onClose=${() => setDrv(false)} />`}
     ${p ? html`<nav>${GROUPS.map(([g, ks]) => html`<button key=${g} className=${ks.includes(tab) ? 'on' : ''} onClick=${() => setTab(ks[0])}>${g}</button>`)}</nav>
       ${(GROUPS.find(([, ks]) => ks.includes(tab))?.[1] || []).length > 1 && html`<div className="subnav">${GROUPS.find(([, ks]) => ks.includes(tab))[1].map(k => html`<button key=${k} className=${tab === k ? 'on' : ''} onClick=${() => setTab(k)}>${TABS.find(t => t[0] === k)[1]}</button>`)}</div>`}

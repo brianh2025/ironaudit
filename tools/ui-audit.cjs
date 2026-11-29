@@ -110,6 +110,7 @@ function sourceChecks() {
     // 主要視窗
     const modals = [
       ['視窗-雲端同步', async () => pg.click('header button:has-text("雲端同步")')],
+      ['視窗-成員管理', async () => { await pg.click('header button:has-text("雲端同步")'); await pg.click('button:has-text("封存與成員管理")'); await pg.click('.modal button:has-text("成員（")'); }], // 需以管理員登入（模擬後端）才開得到
       ['視窗-雲端導入', async () => pg.click('header button:has-text("雲端導入")')],
       ['視窗-新增查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.click('main .card button:has-text("＋ 新增")'); }],
       ['視窗-編輯查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.locator('main tbody tr').first().click(); }],
