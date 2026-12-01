@@ -110,6 +110,9 @@ function sourceChecks() {
     // 主要視窗
     const modals = [
       ['視窗-雲端同步', async () => pg.click('header button:has-text("雲端同步")')],
+      ['視窗-成員管理', async () => { await pg.click('header button:has-text("雲端同步")'); await pg.click('button:has-text("封存與成員管理")'); await pg.click('.modal button:has-text("成員（")'); }], // 需以管理員登入（模擬後端）才開得到
+      ['視窗-新增專案', async () => { await pg.click('header button:has-text("新增")'); // 帶入長檔名的待解析文件（最壞情況）
+        await pg.setInputFiles('.modal input[type=file]', ['嵩-F-06-02-05-二崙鄉新庄子大排(新庄子段新庄子小段869地號旁)左岸復建工程-契約詳細價目表.xlsx', '預定進度表.pdf'].map(name => ({name, mimeType: 'application/octet-stream', buffer: Buffer.from('')}))); }],
       ['視窗-雲端導入', async () => pg.click('header button:has-text("雲端導入")')],
       ['視窗-新增查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.click('main .card button:has-text("＋ 新增")'); }],
       ['視窗-編輯查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.locator('main tbody tr').first().click(); }],
