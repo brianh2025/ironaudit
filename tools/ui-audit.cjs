@@ -25,6 +25,10 @@ function measure() {
     const cw = r.width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight), ch = r.height - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
     if (cw < fs_ * 2.5 && ch > lh * 2.5) add('S3', el, `拆字：寬 ${Math.round(cw)}px、約 ${Math.round(ch / lh)} 行`);
   }
+  // 1.4.10 輸入欄位超出所在卡片（卡片可橫向捲動時，上面的整頁檢查抓不到；表格可捲動，欄位不該）
+  for (const el of document.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), select, textarea')) {
+    if (!vis(el) || el.closest('.psheets, table')) continue; const c = el.closest('.card'); if (!c) continue;
+    const d = el.getBoundingClientRect().right - c.getBoundingClientRect().right; if (d > 1) add('1.4.10', el, `輸入欄位超出卡片右緣 ${Math.round(d)}px`); }
   // S3 文字輸入框過窄（內容會被擠成直排）
   for (const el of document.querySelectorAll('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=date]):not([type=number])')) {
     if (!vis(el) || el.closest('.psheets')) continue; const fz = parseFloat(getComputedStyle(el).fontSize);
