@@ -119,7 +119,7 @@ function sourceChecks() {
         await pg.setInputFiles('.modal input[type=file]', ['嵩-F-06-02-05-二崙鄉新庄子大排(新庄子段新庄子小段869地號旁)左岸復建工程-契約詳細價目表.xlsx', '預定進度表.pdf'].map(name => ({name, mimeType: 'application/octet-stream', buffer: Buffer.from('')}))); }],
       ['視窗-雲端導入', async () => pg.click('header button:has-text("雲端導入")')],
       ['視窗-新增查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.click('main .card button:has-text("＋ 新增")'); }],
-      ['視窗-編輯查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.locator('main tbody tr').first().click(); }],
+      ['視窗-編輯查驗', async () => { await pg.click('nav button:has-text("查驗")'); await pg.click('.subnav button:has-text("查驗填報")'); await pg.click('button[aria-label="全部展開"]'); await pg.locator('main tbody tr').first().click(); }], // 分組預設收合，先全部展開
       ['視窗-刪除專案', async () => { await pg.click('nav button:has-text("設定")'); await pg.click('button:has-text("刪除此專案")'); }],
       ['視窗-最近刪除', async () => { await pg.evaluate(() => Trash.put({id: 'audit-trash', info: {name: '嵩-F-06-02-05-二崙鄉新庄子大排(新庄子段新庄子小段869地號旁)左岸復建工程（已刪除）'}}));
         await pg.reload(); await pg.waitForSelector('nav button'); await pg.click('header button:has-text("最近刪除")'); }],
